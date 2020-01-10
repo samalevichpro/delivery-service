@@ -1,0 +1,453 @@
+<?php
+
+namespace app\models;
+
+use Yii;
+use app\models\AddressForm;
+use yii\helpers\ArrayHelper;
+
+/**
+ * ContactForm is the model behind the contact form.
+ */
+class AddressNovaposhtaForm extends AddressForm {
+
+    public $np;
+
+//    const CACHE_ADDRESS_AREAS = 'address_areas';
+    const CACHE_ADDRESS_REGIONS = 'address_novaposhta_regions';
+    const CACHE_ADDRESS_CITIES = 'address_novaposhta_cities';
+    const CACHE_ADDRESS_WAREHOUSES = 'address_novaposhta_warehouses_';
+    const CACHE_SENDER = 'novaposhta_sender';
+
+    public function __construct() {
+
+        parent::__construct();
+
+        $this->delivery_type = self::DTYPE_NOVAPOSHTA_ID;
+
+        if (!Yii::$app->request->isPost) {
+
+            if (!$this->getParamsFromOrder()) {
+                $this->city_ref = Yii::$app->request->get('city_ref');
+                $this->warehouse_ref = Yii::$app->request->get('warehouse_ref');
+            }
+        }
+        $token = Yii::$app->params['novaposhta_v2_key'];
+        $this->np = new \LisDev\Delivery\NovaPoshtaApi2(
+                Yii::$app->params['novaposhta_v2_key'], Yii::$app->language, // Язык возвращаемых данных: ru (default) | ua | en
+                FALSE, // При ошибке в запросе выбрасывать Exception: FALSE (default) | TRUE
+                'curl' // Используемый механизм запроса: curl (defalut) | file_get_content
+        );
+    }
+
+    public function beforeValidate() {
+
+        if (!empty($this->city_name) && !empty($this->city_ref)) {
+            if (isset($this->data_cities[$this->city_ref])) {
+
+                $r_city = trim($this->city_name) == $this->data_cities[$this->city_ref]['name'];
+
+                if ($r_city) {
+
+                    $r_warehouse = ( isset($this->data_warehouses[$this->warehouse_ref]['name']) && (trim($this->warehouse_name) == $this->data_warehouses[$this->warehouse_ref]['name']));
+                } else {
+                    $r_city = false;
+                }
+            } else {
+
+                $r_city = false;
+            }
+        } else {
+            ;
+            $r_city = false;
+        }
+
+        if ($r_city && $r_warehouse) {
+
+            return parent::beforeValidate();
+        } else {
+            if (!$r_city)
+                $this->addError('city_ref', 'Выберите город из выпадающего списка');
+            if (isset($r_warehouse) && !$r_warehouse)
+                $this->addError('warehouse_ref', 'Выберите склад из выпадающего списка');
+            return false;
+        }
+    }
+
+    public function prepareAddress($only_warehouses = false) {
+
+        if ($only_warehouses)
+            goto warehouses;
+
+
+        $this->data_cities = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_CITIES, function() {
+            return $this->setCacheCities();
+        }, self::CACHE_ADDRESS_DURATION_MONTH);
+        $this->list_cities = [];
+        if (count($this->data_cities)) {
+            foreach ($this->data_cities as $ref => $it) {
+
+                $this->list_cities[] = ['value' => $it['name'], 'label' => $it['name'], 'label_ru' => $it['name_ru'], 'id' => $ref];
+
+                if ($ref == $this->city_ref) {
+                    $this->city_name = $it['name'];
+
+
+                    $this->data_regions = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_REGIONS, function() {
+                        return $this->setCacheRegions();
+                    }, self::CACHE_ADDRESS_DURATION_MONTH);
+
+
+                    $this->region_name = $this->data_regions[$it['region_ref']]['name'];
+                }
+            }
+        }
+
+        warehouses:
+        if ($this->city_ref) {
+//            $cashe_name = self::CACHE_ADDRESS_WAREHOUSES . '_' . $this->city_ref ; 
+
+            $cache_name = 'npwh_' . $this->city_ref;
+
+
+            $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function() {
+                return $this->setCacheWarehouses();
+            }, self::CACHE_ADDRESS_DURATION_DAY);
+
+            $this->list_warehouses = [];
+
+            if (count($this->data_warehouses)) {
+                foreach ($this->data_warehouses as $ref => $it) {
+                    $this->list_warehouses[] = ['value' => $it['name'], 'label' => $it['name'], 'label_ru' => $it['name_ru'], 'id' => $ref];
+
+                    if ($ref == $this->warehouse_ref) {
+                        $this->warehouse_name = $it['name'];
+                    }
+                }
+            }
+        }
+    }
+
+    protected function setCacheRegions() {
+
+        $areas = $this->np
+                ->model('Address')
+                ->method('getAreas')
+                ->execute();
+
+        if ($areas['success'] && count($areas['data'])) {
+            $r = [];
+            foreach ($areas['data'] as $it) {
+                $r[$it['Ref']] = ['name' => $it['Description'], 'areas_center' => $it['AreasCenter']];
+            }
+            return $r;
+//            return ArrayHelper::map($cities['data'], 'Ref', 'DescriptionRu');
+        } else {
+            return [];
+        }
+    }
+
+    protected function setCacheCities() {
+
+        $cities = $this->np
+                ->model('Address')
+                ->method('getCities')
+                ->execute();
+        if ($cities['success'] && count($cities['data'])) {
+            $r = [];
+            foreach ($cities['data'] as $it) {
+                $r[$it['Ref']] = ['name' => $it['Description'], 'name_ru' => $it['DescriptionRu'], 'region_ref' => $it['Area']];
+            }
+            return $r;
+//            return ArrayHelper::map($cities['data'], 'Ref', 'DescriptionRu');
+        } else {
+            return [];
+        }
+    }
+
+    protected function setCacheWarehouses() {
+
+//        $warehouses = $this->np
+//                ->model('Address')
+//                ->method('getWarehouses')
+//                ->execute();
+
+        $warehouses = $this->np->getWarehouses($this->city_ref);
+
+        if ($warehouses['success'] && count($warehouses['data'])) {
+            $r = [];
+            foreach ($warehouses['data'] as $it) {
+                $r[$it['Ref']] = ['name' => $it['Description'], 'name_ru' => $it['DescriptionRu']];
+            }
+            return $r;
+//            return ArrayHelper::map($warehouses['data'], 'Ref', 'DescriptionRu');
+        } else {
+            return [];
+        }
+    }
+
+    public function setCacheSender() {
+
+        // Получение всех отправителей
+        $senderInfo = $this->np->getCounterparties('Sender', 1, '', '');
+// Выбор отправителя в конкретном городе (в данном случае - в первом попавшемся)
+        $sender = $senderInfo['data'][0];
+// Информация о складе отправителя
+        $senderWarehouses = $this->np->getWarehouses($sender['City']);
+        $fullName = $sender['Description'];
+        $senderCounterpartyExisting = $this->np->getCounterparties('Sender', 1, $fullName, $sender['City']);
+        // Copy user to the selected city if user doesn't exists there
+        if ($senderCounterpartyExisting['data'][0]['Ref']) {
+            // Counterparty exists
+            $sender['Sender'] = $senderCounterpartyExisting['data'][0]['Ref'];
+            $contactSender = $this->np->getCounterpartyContactPersons($sender['Sender']);
+            $sender['ContactSender'] = $contactSender['data'][0]['Ref'];
+            $sender['SendersPhone'] = $contactSender['data'][0]['Phones'];
+//                $sender['SendersPhone'] = $sender['Phone'] ? $sender['Phone'] : $contactSender['data'][0]['Phones'];
+        }
+
+        return [
+            "CitySender" => $sender['City'],
+            "Sender" => $sender['Ref'],
+            "SenderAddress" => $senderWarehouses['data'][0]['Ref'],
+            "ContactSender" => $sender['ContactSender'],
+            "SendersPhone" => $sender['SendersPhone'],
+        ];
+    }
+
+    public function saveRecipient($counterpartyType = 'PrivatePerson') {
+        $recipient['FirstName'] = $this->recipient_firstname;
+        $recipient['MiddleName'] = $this->recipient_middlename;
+        $recipient['LastName'] = $this->recipient_lastname;
+        $recipient['Phone'] = $this->recipient_phone;
+        $recipient['Email'] = '';
+        $recipient['CounterpartyType'] = $counterpartyType;
+        $recipient['CounterpartyProperty'] = "Recipient";
+
+        $recipientCounterparty = $this->np->model('Counterparty')->save($recipient);
+        $recipient['Recipient'] = $recipientCounterparty['data'][0]['Ref'];
+        $recipient['ContactRecipient'] = $recipientCounterparty['data'][0]['ContactPerson']['data'][0]['Ref'];
+        return [$recipient['Recipient'], $recipient['ContactRecipient']];
+    }
+
+    public function getRecipient() {
+//        $recipient['CounterpartyProperty'] = 'Recipient';
+////        $recipient['RecipientsPhone'] = '380958989863';
+//        $recipient['CityRecipient'] = $this->city_ref;
+//
+//        $recipient['CityRef'] = $recipient['CityRecipient'];
+//        $recipient['RecipientAddress'] = $this->warehouse_ref;
+//
+//        $recipient['FirstName'] = 'Сергей';
+//        $recipient['MiddleName'] = 'Викторович';
+//        $recipient['LastName'] = 'Леоненко';
+//        $recipient['Phone'] = '380958989863';
+//        $recipient['Email'] = 'sergey.leonenko@gmail.com';
+//        $recipient['CounterpartyType'] = 'PrivatePerson';
+//        $recipient['CounterpartyProperty'] = "Recipient";
+//
+//        $recipientCounterparty = $this->np->model('Counterparty')->save($recipient);
+//        $recipient['Recipient'] = $recipientCounterparty['data'][0]['Ref'];
+//        $recipient['ContactRecipient'] = $recipientCounterparty['data'][0]['ContactPerson']['data'][0]['Ref'];
+//
+//        return [
+//            "CityRecipient" => $recipient['CityRecipient'],
+//            "Recipient" => $recipient['Recipient'],
+//            "RecipientAddress" => $recipient['RecipientAddress'],
+//            "ContactRecipient" => $recipient['ContactRecipient'],
+//            "RecipientsPhone" => $recipient['Phone']
+//        ];
+
+        return [
+            "CityRecipient" => $this->city_ref,
+            "Recipient" => $this->np_recipient_ref,
+            "RecipientAddress" => $this->warehouse_ref,
+            "ContactRecipient" => $this->np_recipient_contact_ref,
+            "RecipientsPhone" => $this->recipient_phone
+        ];
+    }
+
+    public function deleteInternetDocument(){
+         $result = $this->np
+                ->model('InternetDocument')
+                ->method('delete')
+                ->params(['DocumentRefs' => $this->np_ref])
+                ->execute();
+        
+        
+        return  $result;
+    }
+    
+    
+    public function createInternetDocument() {
+
+
+        $sender = Yii::$app->cache->getOrSet(self::CACHE_SENDER, function() {
+            return $this->setCacheSender();
+        }, self::CACHE_ADDRESS_DURATION_DAY);
+
+        $recipient = $this->getRecipient();
+
+        $params = [
+// Тип плательщика
+            "PayerType" => getenv('NOVAPOSHTA_V2_PAYER_TYPE'),
+// Форма оплаты
+            "PaymentMethod" => getenv('NOVAPOSHTA_V2_PAYMENT_METHOD'),
+            "DateTime" => date('d.m.Y'),
+// Тип груза
+            "CargoType" => getenv('NOVAPOSHTA_V2_CARGO_TYPE'),
+// Объем общий, м.куб (min - 0.0004), 
+            "VolumeGeneral" => $this->volume_general,
+// min - 0,1 Вес фактический, кго            
+            "Weight" => $this->weight,
+// Технология доставки            
+            "ServiceType" => getenv('NOVAPOSHTA_V2_SERVICE_TYPE'),
+// Целое число, количество мест отправления            
+            "SeatsAmount" => $this->seat,
+// Текстовое поле, вводиться для доп. описания             
+            "Description" => "полиграфическая продукция",
+// Целое число, объявленная стоимость            
+            "Cost" => getenv('NOVAPOSHTA_V2_COST')
+        ];
+
+
+        $result = $this->np
+                ->model('InternetDocument')
+                ->method('save')
+                ->params(array_merge($params, $sender, $recipient))
+                ->execute();
+        
+        
+        return  $result;
+    }
+
+    public static function setCacheCounterpartyContactPerson() {
+
+        $token = Yii::$app->params['novaposhta_v2_key'];
+//        $np = new \LisDev\Delivery\NovaPoshtaApi2(
+        $np = new \app\models\helpers\NovaPoshta(
+                Yii::$app->params['novaposhta_v2_key'], Yii::$app->language, // Язык возвращаемых данных: ru (default) | ua | en
+                FALSE, // При ошибке в запросе выбрасывать Exception: FALSE (default) | TRUE
+                'curl' // Используемый механизм запроса: curl (defalut) | file_get_content
+        );
+
+        $ref = '6e287ea5-3884-11e6-a54a-005056801333';
+        $ref = '5b78b008-791e-11e7-8ba8-005056881c6b';
+        $ref = 'f481b599-de77-11e7-becf-005056881c6b';
+        $ref = '9f28c871-e6d7-11e5-a70c-005056801333';
+        $page = 1;
+//        
+//        $d = $np
+//                    ->model('Counterparty')
+//                    ->method('getCounterpartyContactPerson')
+//                    ->params(['Ref' => $ref , 'Page' => $page])
+//                    ->execute();
+        $d = $np->getContactPersons($ref, $page);
+//         $d = $np->getCounterpartyContactPersons($ref);
+
+        echo print_r($d, true);
+
+
+//
+//        $page = 0;
+//
+//        $contactperson = [];
+//
+//        $continue = true;
+//        while ($continue) {
+//            $contactperson = $np
+//                    ->model('Counterparty')
+//                    ->method('getCounterpartyContactPerson')
+//                    ->params(['Page' => $page])
+//                    ->execute();
+//            echo print_r($contactperson, true);
+//            if ($contactperson['success'] && count($contactperson['data'])) {
+//
+//                echo print_r($contactperson, true);
+//                $page++;
+//            } else {
+//                $continue = false;
+//            }
+//        }
+    }
+
+    public static function setCacheCounterparties() {
+
+        $token = Yii::$app->params['novaposhta_v2_key'];
+        $np = new \LisDev\Delivery\NovaPoshtaApi2(
+                Yii::$app->params['novaposhta_v2_key'], Yii::$app->language, // Язык возвращаемых данных: ru (default) | ua | en
+                FALSE, // При ошибке в запросе выбрасывать Exception: FALSE (default) | TRUE
+                'curl' // Используемый механизм запроса: curl (defalut) | file_get_content
+        );
+
+        $counterparties = [];
+        $contactpersons = [];
+
+        $continue_c = true;
+
+
+
+        $page_c = 1;
+
+
+        while ($continue_c) {
+
+            $counterparties = $np
+                    ->model('Counterparty')
+                    ->method('getCounterparties')
+                    ->params(['CounterpartyProperty' => 'Recipient', 'Page' => $page_c])
+                    ->execute();
+
+//            echo print_r($counterparties, true);
+
+            if ($counterparties['success'] && count($counterparties['data'])) {
+                foreach ($counterparties['data'] as $key => $it) {
+                    echo 'Counterparty' . PHP_EOL;
+
+
+//                    if ($it['CounterpartyType'] == 'PrivatePerson') {
+                    echo print_r($it, true) . PHP_EOL;
+
+
+                    $page_p = 1;
+                    $continue_p = true;
+                    while ($continue_p) {
+
+//                            $contactpersons = $np
+//                                    ->model('Counterparty')
+//                                    ->method('getCounterpartyContactPerson')
+//                                    ->params(['Ref' => $it['Ref'], 'Page' => $page_p])
+//                                    ->execute();
+                        $contactpersons = $np->getContactPersons($it['Ref'], $page_p);
+
+                        if (!empty($contactpersons))
+                            echo print_r($contactpersons['Info'], true) . PHP_EOL;
+                        $continue_p = false;
+//                            if ( !empty($contactpersons) && $contactpersons['success'] && count($contactpersons['data'])) {
+//                                echo 'ContactPerson' . PHP_EOL;
+//                                foreach ($contactpersons['data'] as $it_p) {
+//                                    
+//                                    echo print_r($it_p, true) . PHP_EOL;
+//                                }
+//
+//                                $page_p++;
+//                            } else {
+//                                $continue_p = false;
+//                            }
+                    }
+//                    }
+                }
+                $page_c++;
+                $continue_c = false;
+            } else {
+
+                $continue_c = false;
+            }
+
+//            while ($continue_p) {
+//                
+//            }
+        }
+    }
+
+}

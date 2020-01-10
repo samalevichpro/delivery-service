@@ -1,0 +1,294 @@
+<?php
+
+namespace app\models;
+
+use Yii;
+use yii\base\Model;
+use yii\helpers\ArrayHelper;
+use app\models\UserPb;
+use app\models\helpers\Utils;
+
+/**
+ * ContactForm is the model behind the contact form.
+ */
+class AddressForm extends Model {
+
+    const SCENARIO_ANOTHER_METHOD = 'another';
+    const SCENARIO_NOVAPOSHTA = 'novaposhta';
+    //    30 days = 3600 * 24 * 30 = 2592000 sec.
+    const CACHE_ADDRESS_DURATION_MONTH = 2592000;
+//    1 day = 3600 * 24  = 2592000 sec.
+    const CACHE_ADDRESS_DURATION_DAY = 86400;
+    const DTYPE_NOVAPOSHTA_NAME = 'Новая почта - Украина';
+    const DTYPE_ANOTHER_METHOD_NAME = 'Другой способ доставки';
+
+    static $LIST_CLASSES = [
+        self::DTYPE_NOVAPOSHTA_ID => '\app\models\AddressNovaposhtaForm',
+        self::DTYPE_ANOTHER_METHOD_ID => '\app\models\AddressAnothermethodForm',
+    ];
+
+    const DTYPE_IGNORE = -1;
+    const DTYPE_NOT_ASSIGNED = 0;
+    const DTYPE_ANOTHER_METHOD_ID = 1;
+    const DTYPE_NOVAPOSHTA_ID = 2;
+//    const DELIVERY_TYPE_UKRPOSHTA = ; 
+//    
+//COMMENT ON COLUMN ro_pb.user.np_recipient_type  IS '0 - Частное лицо >> PrivatePerson; 1 - Организация >> Organization';    
+    const NP_RTYPE_PRIVATEPERSON = 0;
+    const NP_RTYPE_ORGANIZATION = 1;
+
+    static $LIST_DELIVERY_TYPES = [
+        self::DTYPE_NOVAPOSHTA_ID => self::DTYPE_NOVAPOSHTA_NAME,
+        self::DTYPE_ANOTHER_METHOD_ID => self::DTYPE_ANOTHER_METHOD_NAME
+    ];
+    static $LIST_DELIVERY_TYPES_SCENARIO = [
+        self::DTYPE_NOVAPOSHTA_ID => self::SCENARIO_NOVAPOSHTA,
+        self::DTYPE_ANOTHER_METHOD_ID => self::SCENARIO_ANOTHER_METHOD
+    ];
+    public $data_regions = [];
+    public $data_cities = [];
+    public $data_warehouses = [];
+    public $url_referrer = null;
+//    
+    public $list_dtypes = [];
+    public $list_cities = [];
+    public $list_warehouses = [];
+//    fields
+    public $region_ref;
+    public $region_name;
+    public $delivery_type;
+    public $city_ref;
+    public $city_name;
+    public $warehouse_ref;
+    public $warehouse_name;
+    public $delivery;
+    public $np_recipient_type;
+    public $np_recipient_ref;
+    public $np_recipient_contact_ref;
+    public $recipient_organization;
+    public $recipient_firstname;
+    public $recipient_middlename;
+    public $recipient_lastname;
+    public $recipient_phone;
+    public $order_type;
+// отправка Новая Почта
+
+    public $seat = 0;
+    public $weight = 0;
+    public $volume_general = 0;
+// Новая почта ref ЕН
+    public $np_ref;
+
+    public function rules() {
+        return [
+            // name, email, subject and body are required
+            [['recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone'], 'required'],
+            [[], 'required', 'on' => self::SCENARIO_ANOTHER_METHOD],
+            [['city_name', 'warehouse_name'], 'required', 'on' => self::SCENARIO_NOVAPOSHTA],
+            [['city_ref', 'city_name', 'warehouse_ref', 'warehouse_name', 'delivery', 'delivery_type', 'url_referrer',
+            'np_recipient_type', 'np_recipient_ref', 'np_recipient_contact_ref', 'recipient_organization',
+            'recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone'
+                ], 'safe']
+        ];
+    }
+
+    public function __construct() {
+
+        $this->list_dtypes = self::$LIST_DELIVERY_TYPES;
+    }
+
+    public function attributeLabels() {
+        return [
+            'city_name' => 'Город',
+            'warehouse' => 'Склад',
+            'recipient_firstname' => 'Имя',
+            'recipient_middlename' => 'Отчество',
+            'recipient_lastname' => 'Фамилия',
+            'recipient_phone' => 'Телефон'
+        ];
+    }
+
+    public function prepareAddress() {
+        if ($this->delivery_type == self::DTYPE_NOT_ASSIGNED){
+            $this->delivery_type = self::DTYPE_NOVAPOSHTA_ID;
+        }
+    }
+
+    protected function getOrderModel() {
+        $clsName = null;
+        $this->order_type = Yii::$app->request->get('order_type');
+
+        $fields = ['id',
+            'delivery_city_ref', 'delivery_city_name', 'delivery_warehouse_ref', 'delivery_warehouse_name',
+            'delivery', 'delivery_type', 'np_recipient_type',
+            'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_organization',
+            'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname', 'delivery_recipient_phone'
+        ];
+
+        switch (Yii::$app->request->get('access_token')) {
+            case getenv('DELIVERY_SERVICE_PB_TOKEN_KEY'):
+                switch ($this->order_type) {
+                    case getenv('ORDER_BOOK'):
+                        $clsName = '\app\models\OrderBookPb';
+                        break;
+                    case getenv('ORDER_PHOTO'):
+                    case getenv('ORDER_CANVAS'):
+                        $clsName = '\app\models\OrderPrintPb';
+                        break;
+                }
+                break;
+            case getenv('DELIVERY_SERVICE_EDS_TOKEN_KEY'):
+                switch ($this->order_type) {
+                    case getenv('ORDER_BOOK'):
+                        $clsName = '\app\models\OrderAlbumEds';
+                        break;
+                    case getenv('ORDER_PHOTO'):
+                        $clsName = '\app\models\OrderPhotoEds';
+                        break;
+                    case getenv('ORDER_CANVAS'):
+                        $clsName = '\app\models\OrderCanvasEds';
+                        break;
+                    case getenv('ORDER_PRODUCT'):
+                        $clsName = '\app\models\OrderProductEds';
+                        break;
+                    case getenv('ORDER_SENDING'):
+                        $clsName = '\app\models\OrderSendingEds';
+                        $fields[] = 'seat';
+                        $fields[] = 'seat_weight';
+                        $fields[] = 'seat_length';
+                        $fields[] = 'seat_width';
+                        $fields[] = 'seat_height';
+                        $fields[] = 'np_ref';
+                        break;
+                }
+                break;
+        }
+
+        if (empty($clsName))
+            return null;
+        else
+            return (new $clsName())::find()->select($fields)
+                            ->where(['id' => Yii::$app->request->get('order_id')])
+                            ->one();
+    }
+
+    protected function getParamsFromOrder() {
+        $model = $this->getOrderModel();
+        if ($model) {
+            $this->city_ref = $model->delivery_city_ref;
+            $this->city_name = $model->delivery_city_name;
+            $this->warehouse_ref = $model->delivery_warehouse_ref;
+            $this->warehouse_name = $model->delivery_warehouse_name;
+            $this->delivery = $model->delivery;
+            $this->delivery_type = $model->delivery_type==self::DTYPE_IGNORE?self::DTYPE_ANOTHER_METHOD_ID:$model->delivery_type;
+            $this->np_recipient_type = $model->np_recipient_type;
+            $this->recipient_firstname = $model->delivery_recipient_firstname;
+            $this->recipient_middlename = $model->delivery_recipient_middlename;
+            $this->recipient_lastname = $model->delivery_recipient_lastname;
+            $this->recipient_phone = $model->delivery_recipient_phone;
+            $this->np_recipient_ref = $model->np_recipient_ref;
+            $this->np_recipient_contact_ref = $model->np_recipient_contact_ref;
+
+            if ($this->order_type == getenv('ORDER_SENDING')) {
+                $this->np_ref = $model->np_ref;
+                $this->seat = $model->seat;
+
+                $arr_weight = $model->seat_weight->getValue();
+                $arr_length = $model->seat_length->getValue();
+                $arr_width = $model->seat_width->getValue();
+                $arr_height = $model->seat_height->getValue();
+
+
+                foreach ($arr_weight as $key => $weight) {
+                    $this->weight += floatval($weight);
+                    $this->volume_general += floatval($arr_length[$key]) * floatval($arr_width[$key]) * floatval($arr_height[$key]);
+                }
+
+                $this->volume_general = $this->volume_general * 10 ** -6;
+                
+            }
+
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public static function getListFormsName() {
+        $r = [];
+        foreach (self::$LIST_CLASSES as $dtype => $classname) {
+            $arr_classname = explode('\\', $classname);
+            $r[$dtype] = end($arr_classname);
+        }
+        return $r;
+    }
+
+    public function save($user_id) {
+        $r = false;
+        $user = UserPb::find()->select(['id',
+                    'delivery_city_ref', 'delivery_city_name', 'delivery_warehouse_ref', 'delivery_warehouse_name',
+                    'delivery', 'delivery_type', 'np_recipient_type',
+                    'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_organization',
+                    'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname', 'delivery_recipient_phone'
+                ])
+                ->where(['id' => $user_id])
+                ->one();
+
+
+        $user->delivery_city_ref = $this->city_ref;
+        $user->delivery_city_name = $this->city_name;
+        $user->delivery_warehouse_ref = $this->warehouse_ref;
+        $user->delivery_warehouse_name = $this->warehouse_name;
+        $user->delivery = $this->delivery;
+        $user->delivery_type = $this->delivery_type;
+        $user->np_recipient_type = $this->np_recipient_type;
+        $user->delivery_recipient_firstname = $this->recipient_firstname;
+        $user->delivery_recipient_middlename = $this->recipient_middlename;
+        $user->delivery_recipient_lastname = $this->recipient_lastname;
+        $user->delivery_recipient_phone = $this->recipient_phone;
+        $user->np_recipient_ref = $this->np_recipient_ref;
+        $user->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+        if ($this->delivery_type == self::DTYPE_NOVAPOSHTA_ID) {
+
+            if (empty($this->np_recipient_ref) || $this->np_recipient_ref != Yii::$app->request->get('recipient_np_ref', '')) {
+                list ($this->np_recipient_ref, $this->np_recipient_contact_ref) = $this->saveRecipient();
+                $user->np_recipient_ref = $this->np_recipient_ref;
+                $user->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+            }
+
+//            $address->recipient_lastname = Yii::$app->request->get('recipient_ln','');
+//            $address->recipient_middlename = Yii::$app->request->get('recipient_mn','');
+//            $address->recipient_firstname = Yii::$app->request->get('recipient_fn','');
+//            $address->recipient_phone = Yii::$app->request->get('recipient_ph','');
+//            $address->np_recipient_ref = Yii::$app->request->get('recipient_np_ref','');
+//            $address->np_recipient_contact_ref = Yii::$app->request->get('recipient_np_contact_ref','');
+        }
+
+        if ($user->save()) {
+            $model = $this->getOrderModel();
+            $model->delivery_city_ref = $this->city_ref;
+            $model->delivery_city_name = $this->city_name;
+            $model->delivery_warehouse_ref = $this->warehouse_ref;
+            $model->delivery_warehouse_name = $this->warehouse_name;
+            $model->delivery = $this->delivery;
+            $model->delivery_type = $this->delivery_type;
+
+
+
+            $model->np_recipient_type = $this->np_recipient_type;
+            $model->delivery_recipient_firstname = $this->recipient_firstname;
+            $model->delivery_recipient_middlename = $this->recipient_middlename;
+            $model->delivery_recipient_lastname = $this->recipient_lastname;
+            $model->delivery_recipient_phone = $this->recipient_phone;
+
+            $model->np_recipient_ref = $this->np_recipient_ref;
+            $model->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+
+            $r = $model->save();
+        }
+        return $r;
+    }
+
+}
+
+?>

@@ -1,0 +1,46 @@
+/*
+To change this license header, choose License Headers in Project Properties.
+To change this template file, choose Tools | Templates
+and open the template in the editor.
+*/
+/* 
+    Created on : 11.08.2016, 13:31:15
+    Author     : sergey
+*/
+.loader{
+
+    position: fixed;
+    top: 0px;
+    bottom: 0px;
+    left:0px;
+    right: 0px;
+
+    display: none;
+
+    background-color:  #F4F2EF;
+    
+    z-index: 99999999;
+    opacity: 0.6;
+    font-weight: 700;
+
+}
+
+.loader .place{
+    width: 300px;
+    height: 300px;
+    margin: auto;
+    margin-top: 20%;
+    text-align: center;
+    
+}
+
+.loader .place .anim{
+
+    font-size: 50px;
+
+
+    -webkit-animation:spin 1s linear infinite;
+    -moz-animation:spin 1s linear infinite;
+    animation:spin 1s linear infinite;
+
+}

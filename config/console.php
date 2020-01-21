@@ -2,7 +2,9 @@
 
 ( new \Dotenv\Dotenv(__DIR__ . '/..'))->load();
 $params = require __DIR__ . '/params.php';
-//$db = require __DIR__ . '/db.php';
+$db_eds = require __DIR__ . '/db_eds.php';
+$db_pb = require __DIR__ . '/db_pb.php';
+
 
 $config = [
     'id' => 'basic-console',
@@ -27,16 +29,16 @@ $config = [
             ],
         ],
 //        'db' => $db,
+        'db_eds' => $db_eds,
+        'db_pb' => $db_pb,
     ],
     'language' => 'ru', // <- here!
     'params' => $params,
-        /*
-          'controllerMap' => [
-          'fixture' => [ // Fixture generation command line.
-          'class' => 'yii\faker\FixtureController',
-          ],
-          ],
-         */
+//    'controllerMap' => [
+//        'fixture' => [// Fixture generation command line.
+//            'class' => 'yii\faker\FixtureController',
+//        ],
+//    ],
 ];
 
 if (YII_ENV_DEV) {

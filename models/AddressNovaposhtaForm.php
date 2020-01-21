@@ -18,14 +18,21 @@ class AddressNovaposhtaForm extends AddressForm {
     const CACHE_ADDRESS_CITIES = 'address_novaposhta_cities';
     const CACHE_ADDRESS_WAREHOUSES = 'address_novaposhta_warehouses_';
     const CACHE_SENDER = 'novaposhta_sender';
+    const PAYER_TYPE_RECIPIENT = 0;
+    const PAYER_TYPE_SENDER = 1;
 
-    public function __construct() {
+    static $LIST_PAYER_TYPE = [
+        self::PAYER_TYPE_RECIPIENT => 'Recipient',
+        self::PAYER_TYPE_SENDER => 'Sender'
+    ];
+
+    public function __construct($console_app = false) {
 
         parent::__construct();
 
         $this->delivery_type = self::DTYPE_NOVAPOSHTA_ID;
 
-        if (!Yii::$app->request->isPost) {
+        if (!$console_app && !Yii::$app->request->isPost) {
 
             if (!$this->getParamsFromOrder()) {
                 $this->city_ref = Yii::$app->request->get('city_ref');
@@ -216,18 +223,34 @@ class AddressNovaposhtaForm extends AddressForm {
     }
 
     public function saveRecipient($counterpartyType = 'PrivatePerson') {
+
+        $removables = array("-", " ", "(", ")");
+        $this->recipient_phone = str_replace($removables, "", $this->recipient_phone);
+
         $recipient['FirstName'] = $this->recipient_firstname;
         $recipient['MiddleName'] = $this->recipient_middlename;
         $recipient['LastName'] = $this->recipient_lastname;
         $recipient['Phone'] = $this->recipient_phone;
+
         $recipient['Email'] = '';
         $recipient['CounterpartyType'] = $counterpartyType;
         $recipient['CounterpartyProperty'] = "Recipient";
 
         $recipientCounterparty = $this->np->model('Counterparty')->save($recipient);
-        $recipient['Recipient'] = $recipientCounterparty['data'][0]['Ref'];
-        $recipient['ContactRecipient'] = $recipientCounterparty['data'][0]['ContactPerson']['data'][0]['Ref'];
-        return [$recipient['Recipient'], $recipient['ContactRecipient']];
+
+        if ($recipientCounterparty['success']) {
+
+            $recipient['Recipient'] = $recipientCounterparty['data'][0]['Ref'];
+            $recipient['ContactRecipient'] = $recipientCounterparty['data'][0]['ContactPerson']['data'][0]['Ref'];
+            return [$recipient['Recipient'], $recipient['ContactRecipient']];
+        } else {
+
+            foreach ($recipientCounterparty['errorCodes'] as $ecode)
+                if ($ecode == '20000100552') {
+                    $this->addError('recipient_phone', 'Неверно указан номер телефона.');
+                }
+            return [null, null];
+        }
     }
 
     public function getRecipient() {
@@ -267,18 +290,17 @@ class AddressNovaposhtaForm extends AddressForm {
         ];
     }
 
-    public function deleteInternetDocument(){
-         $result = $this->np
+    public function deleteInternetDocument() {
+        $result = $this->np
                 ->model('InternetDocument')
                 ->method('delete')
                 ->params(['DocumentRefs' => $this->np_ref])
                 ->execute();
-        
-        
-        return  $result;
+
+
+        return $result;
     }
-    
-    
+
     public function createInternetDocument() {
 
 
@@ -290,7 +312,7 @@ class AddressNovaposhtaForm extends AddressForm {
 
         $params = [
 // Тип плательщика
-            "PayerType" => getenv('NOVAPOSHTA_V2_PAYER_TYPE'),
+            "PayerType" => self::$LIST_PAYER_TYPE[$this->np_payer_type],
 // Форма оплаты
             "PaymentMethod" => getenv('NOVAPOSHTA_V2_PAYMENT_METHOD'),
             "DateTime" => date('d.m.Y'),
@@ -305,20 +327,43 @@ class AddressNovaposhtaForm extends AddressForm {
 // Целое число, количество мест отправления            
             "SeatsAmount" => $this->seat,
 // Текстовое поле, вводиться для доп. описания             
-            "Description" => "полиграфическая продукция",
+            "Description" => "Поліграфічна продукція",
 // Целое число, объявленная стоимость            
             "Cost" => getenv('NOVAPOSHTA_V2_COST')
         ];
 
+
+        if ($this->np_backward_delivery_f) {
+            $params["BackwardDeliveryData"] = [
+                ["PayerType" => "Recipient",
+                    "CargoType" => "Money",
+                    "RedeliveryString" => "$this->np_backward_delivery_cash"
+                ]
+            ];
+
+            $params["Cost"] = $this->np_backward_delivery_cash;
+        }
+
+
+
+
+//"BackwardDeliveryData": [
+//{
+//"PayerType": " Sender або Recipient ",
+//"CargoType": "Money",
+//"RedeliveryString": "4552"
+//} ],
+//        $aparams = json_encode($params);
+//        exit();
 
         $result = $this->np
                 ->model('InternetDocument')
                 ->method('save')
                 ->params(array_merge($params, $sender, $recipient))
                 ->execute();
-        
-        
-        return  $result;
+
+
+        return $result;
     }
 
     public static function setCacheCounterpartyContactPerson() {
@@ -447,6 +492,75 @@ class AddressNovaposhtaForm extends AddressForm {
 //            while ($continue_p) {
 //                
 //            }
+        }
+    }
+
+    public function getTracking($id_user = 0) {
+
+        $sendingEds = \app\models\OrderSendingEds::find()
+                ->select(['id', 'np_ref', 'np_int_doc_number', 'status', 'delivery_type', 'np_tracking_status_code', 'np_tracking_status', 'delivery_recipient_phone', 'np_tracking_checktime'])
+                ->where(['status' => \app\models\OrderSendingEds::STATUS_READY, 'delivery_type' => self::DTYPE_NOVAPOSHTA_ID]);
+        if ($id_user) {
+            $sendingEds->andWhere(['id_user' => $id_user]);
+        }
+
+        $data = $sendingEds->all();
+
+
+        if (count($data)) {
+
+            $group_key = 0;
+            $group_total = 0;
+            $group_size = 100;
+            $documents_group[$group_key] = [];
+            $models = [];
+
+
+            foreach ($data as $key => $model) {
+                if ($group_total >= $group_size) {
+                    $group_total = 0;
+                    $group_key++;
+                    $documents_group[$group_key] = [];
+                }
+                $documents_group[$group_key][$group_total] = ["DocumentNumber" => $model->np_int_doc_number, "Phone" => $model->delivery_recipient_phone];
+                $models[$model->np_int_doc_number] = & $data[$key];
+                $group_total++;
+            }
+
+//            
+//            $documents_group[$group_key][$group_total] = ["DocumentNumber" => '20400158218085', "Phone" => '380681599955'];
+//            $group_total++;
+//	
+//            $documents_group[$group_key][$group_total] = ["DocumentNumber" => '20400158213726', "Phone" => '380509879556'];
+//            $group_total++;
+//            
+//            
+//            $documents_group[$group_key][$group_total] = ["DocumentNumber" => '20400157967091', "Phone" => '380669933998'];
+//            $group_total++;
+
+
+            foreach ($documents_group as $documents) {
+
+                $tracking = $this->np
+                        ->model('TrackingDocument')
+                        ->method('getStatusDocuments')
+                        ->params(['Documents' => $documents])
+                        ->execute();
+//                break;
+                if ($tracking['success'] && count($tracking['data'])) {
+                    foreach ($tracking['data'] as $it) {
+                        $m = $models[$it['Number']];
+                        $m->np_tracking_status_code = $it['StatusCode'];
+                        $m->np_tracking_status = $it['Status'];
+                        if (isset($it['ScheduledDeliveryDate'])) {
+                            $m->np_scheduled_delivery_date = $it['ScheduledDeliveryDate'];
+                        }
+                        $m->np_tracking_checktime = new \yii\db\Expression('NOW()');
+                        $m->np_int_doc_createtime = new \yii\db\Expression('NOW()');
+                        $m->save();
+                    }
+                }
+            }
         }
     }
 

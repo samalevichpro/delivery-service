@@ -141,7 +141,7 @@ $this->title = 'Данные для доставки';
 
             echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])->label('Склад');
             echo $form->field($address, 'delivery')->textarea(['rows' => '4', 'style' => 'text-align: left; text-transform: none;'])
-                    ->label('Доп. информация');
+                    ->label('Дополнительная информация для доставки этого заказа');
             ?>   
 
 

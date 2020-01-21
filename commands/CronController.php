@@ -13,6 +13,7 @@ use yii\console\Controller;
 use yii\console\ExitCode;
 use app\models\AddressAnothermethodForm;
 use app\models\AddressNovaposhtaForm;
+use app\models\AddressForm;
 
 /**
  * This command echoes the first argument that you have entered.
@@ -23,6 +24,12 @@ use app\models\AddressNovaposhtaForm;
  * @since 2.0
  */
 class CronController extends Controller {
+
+    public function actionNpTracking($id_user = 0 ) {
+        $cls = AddressForm::$LIST_CLASSES[AddressForm::DTYPE_NOVAPOSHTA_ID];
+        $ds = new $cls(true);
+        $ds->getTracking($id_user); 
+    }
 
     /**
      * This command echoes what you have entered as the message.

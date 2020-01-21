@@ -78,6 +78,11 @@ class AddressForm extends Model {
     public $volume_general = 0;
 // Новая почта ref ЕН
     public $np_ref;
+//  Тип плательщика
+    public $np_payer_type;
+// Обратная доставка ( наложенный платеж)
+    public $np_backward_delivery_f;
+    public $np_backward_delivery_cash;
 
     public function rules() {
         return [
@@ -87,7 +92,8 @@ class AddressForm extends Model {
             [['city_name', 'warehouse_name'], 'required', 'on' => self::SCENARIO_NOVAPOSHTA],
             [['city_ref', 'city_name', 'warehouse_ref', 'warehouse_name', 'delivery', 'delivery_type', 'url_referrer',
             'np_recipient_type', 'np_recipient_ref', 'np_recipient_contact_ref', 'recipient_organization',
-            'recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone'
+            'recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone',
+            'np_payer_type', 'np_backward_delivery_f', 'np_backward_delivery_cash'
                 ], 'safe']
         ];
     }
@@ -104,12 +110,12 @@ class AddressForm extends Model {
             'recipient_firstname' => 'Имя',
             'recipient_middlename' => 'Отчество',
             'recipient_lastname' => 'Фамилия',
-            'recipient_phone' => 'Телефон'
+            'recipient_phone' => 'Телефон, +38xxxxxxxxxx (Украина)'
         ];
     }
 
     public function prepareAddress() {
-        if ($this->delivery_type == self::DTYPE_NOT_ASSIGNED){
+        if ($this->delivery_type == self::DTYPE_NOT_ASSIGNED) {
             $this->delivery_type = self::DTYPE_NOVAPOSHTA_ID;
         }
     }
@@ -151,6 +157,9 @@ class AddressForm extends Model {
                     case getenv('ORDER_PRODUCT'):
                         $clsName = '\app\models\OrderProductEds';
                         break;
+                    case getenv('ORDER_NS'):
+                        $clsName = '\app\models\OrderNonstandardEds';
+                        break;
                     case getenv('ORDER_SENDING'):
                         $clsName = '\app\models\OrderSendingEds';
                         $fields[] = 'seat';
@@ -159,6 +168,10 @@ class AddressForm extends Model {
                         $fields[] = 'seat_width';
                         $fields[] = 'seat_height';
                         $fields[] = 'np_ref';
+                        $fields[] = 'np_payer_type';
+                        $fields[] = 'np_backward_delivery_f';
+                        $fields[] = 'np_backward_delivery_cash';
+
                         break;
                 }
                 break;
@@ -179,8 +192,15 @@ class AddressForm extends Model {
             $this->city_name = $model->delivery_city_name;
             $this->warehouse_ref = $model->delivery_warehouse_ref;
             $this->warehouse_name = $model->delivery_warehouse_name;
-            $this->delivery = $model->delivery;
-            $this->delivery_type = $model->delivery_type==self::DTYPE_IGNORE?self::DTYPE_ANOTHER_METHOD_ID:$model->delivery_type;
+
+            if ($model->delivery_type <= self::DTYPE_NOT_ASSIGNED) {
+                $this->delivery = '';
+                $this->delivery_type = self::DTYPE_NOVAPOSHTA_ID;
+            } else {
+                $this->delivery = $model->delivery;
+                $this->delivery_type = $model->delivery_type;
+            }
+
             $this->np_recipient_type = $model->np_recipient_type;
             $this->recipient_firstname = $model->delivery_recipient_firstname;
             $this->recipient_middlename = $model->delivery_recipient_middlename;
@@ -191,6 +211,11 @@ class AddressForm extends Model {
 
             if ($this->order_type == getenv('ORDER_SENDING')) {
                 $this->np_ref = $model->np_ref;
+                $this->np_payer_type = $model->np_payer_type;
+                $this->np_backward_delivery_f = $model->np_backward_delivery_f;
+                $this->np_backward_delivery_cash = $model->np_backward_delivery_cash;
+
+
                 $this->seat = $model->seat;
 
                 $arr_weight = $model->seat_weight->getValue();
@@ -205,7 +230,6 @@ class AddressForm extends Model {
                 }
 
                 $this->volume_general = $this->volume_general * 10 ** -6;
-                
             }
 
             return true;
@@ -252,6 +276,9 @@ class AddressForm extends Model {
 
             if (empty($this->np_recipient_ref) || $this->np_recipient_ref != Yii::$app->request->get('recipient_np_ref', '')) {
                 list ($this->np_recipient_ref, $this->np_recipient_contact_ref) = $this->saveRecipient();
+                if (empty($this->np_recipient_ref) || empty($this->np_recipient_contact_ref)) {
+                    return $r;
+                }
                 $user->np_recipient_ref = $this->np_recipient_ref;
                 $user->np_recipient_contact_ref = $this->np_recipient_contact_ref;
             }

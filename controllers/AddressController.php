@@ -30,7 +30,7 @@ class AddressController extends BaseController {
                         'allow' => true,
 //                        'roles' => ['?'],
                         'matchCallback' => function ($rule, $action) {
-                            return $this->verifyAccessToken();
+                            return (!Yii::$app->user->isGuest || $this->verifyAccessToken());
                         }
                     ],
                 ],

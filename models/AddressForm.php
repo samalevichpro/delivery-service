@@ -5,6 +5,7 @@ namespace app\models;
 use Yii;
 use yii\base\Model;
 use yii\helpers\ArrayHelper;
+use app\models\User;
 use app\models\UserPb;
 use app\models\helpers\Utils;
 
@@ -37,6 +38,10 @@ class AddressForm extends Model {
     const NP_RTYPE_PRIVATEPERSON = 0;
     const NP_RTYPE_ORGANIZATION = 1;
 
+    static $LIST_RECIPIENT_TYPE = [
+        self::NP_RTYPE_PRIVATEPERSON => 'PrivatePerson',
+        self::NP_RTYPE_ORGANIZATION => 'Organization'
+    ];
     static $LIST_DELIVERY_TYPES = [
         self::DTYPE_NOVAPOSHTA_ID => self::DTYPE_NOVAPOSHTA_NAME,
         self::DTYPE_ANOTHER_METHOD_ID => self::DTYPE_ANOTHER_METHOD_NAME
@@ -65,7 +70,10 @@ class AddressForm extends Model {
     public $np_recipient_type;
     public $np_recipient_ref;
     public $np_recipient_contact_ref;
+    // параметры  для  Юр лиц - берем  из  профиля  клиента
+    public $np_recipient_ownership_form;
     public $recipient_organization;
+    // end ... Юр лиц
     public $recipient_firstname;
     public $recipient_middlename;
     public $recipient_lastname;
@@ -93,7 +101,7 @@ class AddressForm extends Model {
             [['city_ref', 'city_name', 'warehouse_ref', 'warehouse_name', 'delivery', 'delivery_type', 'url_referrer',
             'np_recipient_type', 'np_recipient_ref', 'np_recipient_contact_ref', 'recipient_organization',
             'recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone',
-            'np_payer_type', 'np_backward_delivery_f', 'np_backward_delivery_cash'
+            'np_payer_type', 'np_backward_delivery_f', 'np_backward_delivery_cash', 'np_recipient_ownership_form'
                 ], 'safe']
         ];
     }
@@ -127,7 +135,7 @@ class AddressForm extends Model {
         $fields = ['id',
             'delivery_city_ref', 'delivery_city_name', 'delivery_warehouse_ref', 'delivery_warehouse_name',
             'delivery', 'delivery_type', 'np_recipient_type',
-            'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_organization',
+            'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_ownership_form', 'np_recipient_organization',
             'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname', 'delivery_recipient_phone'
         ];
 
@@ -249,49 +257,57 @@ class AddressForm extends Model {
 
     public function save($user_id) {
         $r = false;
-        $user = UserPb::find()->select(['id',
+        
+        $fields = ['id',
                     'delivery_city_ref', 'delivery_city_name', 'delivery_warehouse_ref', 'delivery_warehouse_name',
                     'delivery', 'delivery_type', 'np_recipient_type',
-                    'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_organization',
-                    'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname', 'delivery_recipient_phone'
-                ])
+                    'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_ownership_form', 'np_recipient_organization',
+                    'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname',
+                    'delivery_recipient_phone'
+                ];
+        
+        $userPb = UserPb::find()->select($fields)
                 ->where(['id' => $user_id])
                 ->one();
 
 
-        $user->delivery_city_ref = $this->city_ref;
-        $user->delivery_city_name = $this->city_name;
-        $user->delivery_warehouse_ref = $this->warehouse_ref;
-        $user->delivery_warehouse_name = $this->warehouse_name;
-        $user->delivery = $this->delivery;
-        $user->delivery_type = $this->delivery_type;
-        $user->np_recipient_type = $this->np_recipient_type;
-        $user->delivery_recipient_firstname = $this->recipient_firstname;
-        $user->delivery_recipient_middlename = $this->recipient_middlename;
-        $user->delivery_recipient_lastname = $this->recipient_lastname;
-        $user->delivery_recipient_phone = $this->recipient_phone;
-        $user->np_recipient_ref = $this->np_recipient_ref;
-        $user->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+        $userPb->delivery_city_ref = $this->city_ref;
+        $userPb->delivery_city_name = $this->city_name;
+        $userPb->delivery_warehouse_ref = $this->warehouse_ref;
+        $userPb->delivery_warehouse_name = $this->warehouse_name;
+        $userPb->delivery = $this->delivery;
+        $userPb->delivery_type = $this->delivery_type;
+//        $user->np_recipient_type = $this->np_recipient_type;
+        $userPb->delivery_recipient_firstname = $this->recipient_firstname;
+        $userPb->delivery_recipient_middlename = $this->recipient_middlename;
+        $userPb->delivery_recipient_lastname = $this->recipient_lastname;
+        $userPb->delivery_recipient_phone = $this->recipient_phone;
+        if ($userPb->np_recipient_type != self::NP_RTYPE_ORGANIZATION) {
+            $userPb->np_recipient_ref = $this->np_recipient_ref;
+        }
+        $userPb->np_recipient_contact_ref = $this->np_recipient_contact_ref;
         if ($this->delivery_type == self::DTYPE_NOVAPOSHTA_ID) {
 
-            if (empty($this->np_recipient_ref) || $this->np_recipient_ref != Yii::$app->request->get('recipient_np_ref', '')) {
-                list ($this->np_recipient_ref, $this->np_recipient_contact_ref) = $this->saveRecipient();
-                if (empty($this->np_recipient_ref) || empty($this->np_recipient_contact_ref)) {
-                    return $r;
-                }
-                $user->np_recipient_ref = $this->np_recipient_ref;
-                $user->np_recipient_contact_ref = $this->np_recipient_contact_ref;
-            }
+            if ($userPb->np_recipient_type == self::NP_RTYPE_ORGANIZATION) {
+                $this->np_recipient_type = self::NP_RTYPE_ORGANIZATION ; 
+                $this->np_recipient_ref  = $user->np_recipient_ref;
+                $this->np_recipient_contact_ref = $this->organizationGetContactPersons();
+                $userPb->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+                
+            } else {
 
-//            $address->recipient_lastname = Yii::$app->request->get('recipient_ln','');
-//            $address->recipient_middlename = Yii::$app->request->get('recipient_mn','');
-//            $address->recipient_firstname = Yii::$app->request->get('recipient_fn','');
-//            $address->recipient_phone = Yii::$app->request->get('recipient_ph','');
-//            $address->np_recipient_ref = Yii::$app->request->get('recipient_np_ref','');
-//            $address->np_recipient_contact_ref = Yii::$app->request->get('recipient_np_contact_ref','');
+                if (empty($this->np_recipient_ref) || $this->np_recipient_ref != Yii::$app->request->get('recipient_np_ref', '')) {
+                    list ($this->np_recipient_ref, $this->np_recipient_contact_ref) = $this->saveRecipient();
+                    if (empty($this->np_recipient_ref) || empty($this->np_recipient_contact_ref)) {
+                        return $r;
+                    }
+                    $userPb->np_recipient_ref = $this->np_recipient_ref;
+                    $userPb->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+                }
+            }
         }
 
-        if ($user->save()) {
+        if ($userPb->save()) {
             $model = $this->getOrderModel();
             $model->delivery_city_ref = $this->city_ref;
             $model->delivery_city_name = $this->city_name;
@@ -299,8 +315,6 @@ class AddressForm extends Model {
             $model->delivery_warehouse_name = $this->warehouse_name;
             $model->delivery = $this->delivery;
             $model->delivery_type = $this->delivery_type;
-
-
 
             $model->np_recipient_type = $this->np_recipient_type;
             $model->delivery_recipient_firstname = $this->recipient_firstname;
@@ -312,6 +326,23 @@ class AddressForm extends Model {
             $model->np_recipient_contact_ref = $this->np_recipient_contact_ref;
 
             $r = $model->save();
+            
+            
+            $userEds = User::find()->select($fields)
+                ->where(['id' => $user_id])
+                ->one();
+            $updateUserEds = false;
+            foreach ($fields as $f){
+                if ($userPb->{$f} != $userEds->{$f}){
+                    $userEds->{$f} = $userPb->{$f};
+                    $updateUserEds = true; 
+                }
+            }
+            
+            if ($updateUserEds){
+                $userEds->save();
+            }
+            
         }
         return $r;
     }

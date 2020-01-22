@@ -10,6 +10,79 @@ use yii\helpers\ArrayHelper;
  * ContactForm is the model behind the contact form.
  */
 class AddressNovaposhtaForm extends AddressForm {
+    /*
+      Формы собственности
+      {
+      "Ref": "7f0f3516-2519-11df-be9a-000c291af1b3",
+      "Description": "ПК",
+      "FullName": "Производственный кооператив"
+      },
+      {
+      "Ref": "7f0f3515-2519-11df-be9a-000c291af1b3",
+      "Description": "ГП",
+      "FullName": "Государственное предприятие"
+      },
+      {
+      "Ref": "7f0f3518-2519-11df-be9a-000c291af1b3",
+      "Description": "КП",
+      "FullName": "Коммунальное предприятие"
+      },
+      {
+      "Ref": "10d78dad-2352-11e2-83ab-d4ae52ab9fab",
+      "Description": "КО",
+      "FullName": "Коммандитное общество"
+      },
+      {
+      "Ref": "361b83db-886e-11e1-a146-0026b97ed48a",
+      "Description": "ПАО",
+      "FullName": "Публичное акционерное общество"
+      },
+      {
+      "Ref": "9252696e-2202-11e4-acce-0050568002cf",
+      "Description": "ПИИ",
+      "FullName": "Предприятие с иностранными инвестициями"
+      },
+      {
+      "Ref": "7f0f3519-2519-11df-be9a-000c291af1b3",
+      "Description": "ЧП",
+      "FullName": "Частное предприятие (не частный предприниматель)"
+      },
+      {
+      "Ref": "b0b2c790-8920-11e1-8429-0026b97ed48a",
+      "Description": "ЧАО",
+      "FullName": "Акционерное общество (ПАО, ЧАО, ОАО, ЗАО)"
+      },
+      {
+      "Ref": "7f0f3514-2519-11df-be9a-000c291af1b3",
+      "Description": "ПО",
+      "FullName": "Полное общество"
+      },
+      {
+      "Ref": "7f0f351a-2519-11df-be9a-000c291af1b3",
+      "Description": "СП",
+      "FullName": "Совместное предприятие"
+      },
+      {
+      "Ref": "7f0f351c-2519-11df-be9a-000c291af1b3",
+      "Description": "ОДО",
+      "FullName": ", Общество с дополнительной ответственностью"
+      },
+      {
+      "Ref": "7f0f351d-2519-11df-be9a-000c291af1b3",
+      "Description": "ООО",
+      "FullName": ", Общество с ограниченной ответственностью"
+      },
+      {
+      "Ref": "7f0f3517-2519-11df-be9a-000c291af1b3",
+      "Description": "ФХ",
+      "FullName": "Фермерское хозяйство"
+      },
+      {
+      "Ref": "7f0f351e-2519-11df-be9a-000c291af1b3",
+      "Description": "ФЛП (СПД)",
+      "FullName": "Физ. Лицо-предприниматель (только частный предприниматель)"
+      }
+     */
 
     public $np;
 
@@ -222,26 +295,71 @@ class AddressNovaposhtaForm extends AddressForm {
         ];
     }
 
+    public function organizationGetContactPersons() {
+        
+//           $ref = '9f28c871-e6d7-11e5-a70c-005056801333';
+        $page = 1;
+        $ref = $this->np_recipient_ref; 
+//        $dataContacts = $this->np->getContactPersons($ref, $page);
+        $dataContacts = $this->np->getCounterpartyContactPersons($ref);
+        if ($dataContacts['success']) {
+//            $found = false;
+            foreach ($dataContacts['data'] as $dc) {
+                if ($dc['Phones'] == $this->recipient_phone && $dc['LastName'] == $this->recipient_lastname 
+                        && $dc['FirstName'] == $this->recipient_firstname 
+                        && $dc['MiddleName'] == $this->recipient_middlename) {
+//                    $found = true;
+                    return $dc['Ref'];
+//                    $this->np_recipient_contact_ref = $dc['Ref'];
+//                    $user->np_recipient_contact_ref = $dc['Ref'];
+
+                    break;
+                }
+            }
+        }
+        return null;
+    }
+
     public function saveRecipient($counterpartyType = 'PrivatePerson') {
 
         $removables = array("-", " ", "(", ")");
         $this->recipient_phone = str_replace($removables, "", $this->recipient_phone);
 
-        $recipient['FirstName'] = $this->recipient_firstname;
-        $recipient['MiddleName'] = $this->recipient_middlename;
-        $recipient['LastName'] = $this->recipient_lastname;
-        $recipient['Phone'] = $this->recipient_phone;
+        if ($counterpartyType == 'PrivatePerson') {
+            $recipient['FirstName'] = $this->recipient_firstname;
+            $recipient['MiddleName'] = $this->recipient_middlename;
+            $recipient['LastName'] = $this->recipient_lastname;
+            $recipient['Phone'] = $this->recipient_phone;
+        } else {
+            $recipient['FirstName'] = 'Ющак Володимир Миколайович';
+            $recipient['OwnershipForm'] = '7f0f351d-2519-11df-be9a-000c291af1b3';
+        }
 
         $recipient['Email'] = '';
+
+
+
         $recipient['CounterpartyType'] = $counterpartyType;
         $recipient['CounterpartyProperty'] = "Recipient";
+
+
 
         $recipientCounterparty = $this->np->model('Counterparty')->save($recipient);
 
         if ($recipientCounterparty['success']) {
 
             $recipient['Recipient'] = $recipientCounterparty['data'][0]['Ref'];
-            $recipient['ContactRecipient'] = $recipientCounterparty['data'][0]['ContactPerson']['data'][0]['Ref'];
+            if ($counterpartyType == 'PrivatePerson') {
+                $recipient['ContactRecipient'] = $recipientCounterparty['data'][0]['ContactPerson']['data'][0]['Ref'];
+            }
+//            else {
+//                $contacts = $this->np
+//                        ->model('Counterparty')
+//                        ->method('getCounterpartyContactPerson')
+//                        ->params(['Ref' => $recipient['Recipient']])
+//                        ->execute();
+//
+//            }
             return [$recipient['Recipient'], $recipient['ContactRecipient']];
         } else {
 
@@ -380,6 +498,7 @@ class AddressNovaposhtaForm extends AddressForm {
         $ref = '5b78b008-791e-11e7-8ba8-005056881c6b';
         $ref = 'f481b599-de77-11e7-becf-005056881c6b';
         $ref = '9f28c871-e6d7-11e5-a70c-005056801333';
+
         $page = 1;
 //        
 //        $d = $np

@@ -20,8 +20,8 @@ class AddressForm extends Model {
     const CACHE_ADDRESS_DURATION_MONTH = 2592000;
 //    1 day = 3600 * 24  = 2592000 sec.
     const CACHE_ADDRESS_DURATION_DAY = 86400;
-    const DTYPE_NOVAPOSHTA_NAME = 'Новая почта - Украина';
-    const DTYPE_ANOTHER_METHOD_NAME = 'Другой способ доставки';
+    const DTYPE_NOVAPOSHTA_NAME = '"Нова Пошта" - Украина';
+    const DTYPE_ANOTHER_METHOD_NAME = 'Другой способ доставки / "Нова Пошта" адресная доставка';
 
     static $LIST_CLASSES = [
         self::DTYPE_NOVAPOSHTA_ID => '\app\models\AddressNovaposhtaForm',

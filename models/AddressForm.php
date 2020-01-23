@@ -173,6 +173,9 @@ class AddressForm extends Model {
                         $fields[] = 'np_backward_delivery_cash';
 
                         break;
+                    case getenv('ORDER_USER'):
+                        $clsName = '\app\models\User';
+                        break;
                 }
                 break;
         }

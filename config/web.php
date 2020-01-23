@@ -64,7 +64,7 @@ $config = [
 //            'useFileTransport' => true,
 //        ],
         'log' => [
-            'traceLevel' => YII_DEBUG ? 3 : 0,
+            'traceLevel' => getenv('YII_DEBUG') ? 3 : 0,
             'targets' => [
                 [
                     'class' => 'yii\log\FileTarget',
@@ -101,7 +101,8 @@ $config = [
     'params' => $params,
 ];
 
-if (YII_ENV_DEV) {
+//if (YII_ENV_DEV) {
+if (getenv('YII_ENV_DEV')){
     // configuration adjustments for 'dev' environment
     $config['bootstrap'][] = 'debug';
     $config['modules']['debug'] = [

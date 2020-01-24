@@ -674,8 +674,12 @@ class AddressNovaposhtaForm extends AddressForm {
                         if (isset($it['ScheduledDeliveryDate'])) {
                             $m->np_scheduled_delivery_date = $it['ScheduledDeliveryDate'];
                         }
-                        $m->np_tracking_checktime = new \yii\db\Expression('NOW()');
+                        
+                        if (empty($m->np_int_doc_createtime))
                         $m->np_int_doc_createtime = new \yii\db\Expression('NOW()');
+                        
+                        $m->np_tracking_checktime = new \yii\db\Expression('NOW()');
+                        
                         $m->save();
                     }
                 }

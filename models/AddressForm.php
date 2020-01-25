@@ -92,6 +92,43 @@ class AddressForm extends Model {
     public $np_backward_delivery_f;
     public $np_backward_delivery_cash;
 
+    
+    //1 	Нова пошта очікує надходження від відправника
+//2 	Видалено
+//3 	Номер не знайдено
+//4 	Відправлення у місті ХХXХ. (Статус для межобластных отправлений)
+//NEW - 41 	Відправлення у місті ХХXХ. (Статус для услуг локал стандарт и локал экспресс - доставка в пределах города)
+//5 	Відправлення прямує до міста YYYY.
+//6 	Відправлення у місті YYYY, орієнтовна доставка до ВІДДІЛЕННЯ-XXX dd-mm.
+//Очікуйте додаткове повідомлення про прибуття.
+//7, 8 	Прибув на відділення
+//9 	Відправлення отримано
+//10 	Відправлення отримано %DateReceived%.
+//Протягом доби ви одержите SMS-повідомлення про надходження грошового переказу
+//та зможете отримати його в касі відділення «Нова пошта».
+//11 	Відправлення отримано %DateReceived%.
+//Грошовий переказ видано одержувачу.
+//14 	Відправлення передано до огляду отримувачу
+//101 	На шляху до одержувача
+//102, 103, 108 	Відмова одержувача
+//104 	Змінено адресу
+//105 	Припинено зберігання
+//106 	Одержано і створено ЄН зворотньої доставки    
+
+    
+    const NP_TRACKING_AWAITS_FROM_SENDER = 1;
+    const NP_TRACKING_REMOVE = 2;
+    const NP_TRACKING_NOT_FOUND = 3;
+    const NP_TRACKING_IN_CITY_XXXX = 4;
+    const NP_TRACKING_IN_CITY_XXXX_LOCAL = 41;
+    const NP_TRACKING_DEPARTURE_YYYY = 5;
+    const NP_TRACKING_IN_CITY_YYYY = 6;
+    const NP_TRACKING_ARRIVED_BRANCH = 7;
+    const NP_TRACKING_ARRIVED_BRANCH1 = 8;
+    const NP_TRACKING_SENT_RECEIVED = 9;
+    const NP_TRACKING_SENT_RECEIVED_DATERECEIVED = 10;
+    const NP_TRACKING_SENT_RECEIVED_DATERECEIVED1 = 11;
+
     public function rules() {
         return [
             // name, email, subject and body are required
@@ -260,15 +297,15 @@ class AddressForm extends Model {
 
     public function save($user_id) {
         $r = false;
-        
+
         $fields = ['id',
-                    'delivery_city_ref', 'delivery_city_name', 'delivery_warehouse_ref', 'delivery_warehouse_name',
-                    'delivery', 'delivery_type', 'np_recipient_type',
-                    'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_ownership_form', 'np_recipient_organization',
-                    'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname',
-                    'delivery_recipient_phone'
-                ];
-        
+            'delivery_city_ref', 'delivery_city_name', 'delivery_warehouse_ref', 'delivery_warehouse_name',
+            'delivery', 'delivery_type', 'np_recipient_type',
+            'np_recipient_ref', 'np_recipient_contact_ref', 'np_recipient_ownership_form', 'np_recipient_organization',
+            'delivery_recipient_firstname', 'delivery_recipient_middlename', 'delivery_recipient_lastname',
+            'delivery_recipient_phone'
+        ];
+
         $userPb = UserPb::find()->select($fields)
                 ->where(['id' => $user_id])
                 ->one();
@@ -292,11 +329,10 @@ class AddressForm extends Model {
         if ($this->delivery_type == self::DTYPE_NOVAPOSHTA_ID) {
 
             if ($userPb->np_recipient_type == self::NP_RTYPE_ORGANIZATION) {
-                $this->np_recipient_type = self::NP_RTYPE_ORGANIZATION ; 
-                $this->np_recipient_ref  = $user->np_recipient_ref;
+                $this->np_recipient_type = self::NP_RTYPE_ORGANIZATION;
+                $this->np_recipient_ref = $user->np_recipient_ref;
                 $this->np_recipient_contact_ref = $this->organizationGetContactPersons();
                 $userPb->np_recipient_contact_ref = $this->np_recipient_contact_ref;
-                
             } else {
 
                 if (empty($this->np_recipient_ref) || $this->np_recipient_ref != Yii::$app->request->get('recipient_np_ref', '')) {
@@ -329,23 +365,22 @@ class AddressForm extends Model {
             $model->np_recipient_contact_ref = $this->np_recipient_contact_ref;
 
             $r = $model->save();
-            
-            
+
+
             $userEds = User::find()->select($fields)
-                ->where(['id' => $user_id])
-                ->one();
+                    ->where(['id' => $user_id])
+                    ->one();
             $updateUserEds = false;
-            foreach ($fields as $f){
-                if ($userPb->{$f} != $userEds->{$f}){
+            foreach ($fields as $f) {
+                if ($userPb->{$f} != $userEds->{$f}) {
                     $userEds->{$f} = $userPb->{$f};
-                    $updateUserEds = true; 
+                    $updateUserEds = true;
                 }
             }
-            
-            if ($updateUserEds){
+
+            if ($updateUserEds) {
                 $userEds->save();
             }
-            
         }
         return $r;
     }

@@ -618,7 +618,12 @@ class AddressNovaposhtaForm extends AddressForm {
 
         $sendingEds = \app\models\OrderSendingEds::find()
                 ->select(['id', 'np_ref', 'np_int_doc_number', 'status', 'delivery_type', 'np_tracking_status_code', 'np_tracking_status', 'delivery_recipient_phone', 'np_tracking_checktime'])
-                ->where(['status' => \app\models\OrderSendingEds::STATUS_READY, 'delivery_type' => self::DTYPE_NOVAPOSHTA_ID]);
+                ->where([ 'delivery_type' => self::DTYPE_NOVAPOSHTA_ID])
+//                ->andWhere(["OR",['status' => \app\models\OrderSendingEds::STATUS_READY],
+//                    ['status' => \app\models\OrderSendingEds::STATUS_DONE,[ '<=', 'np_tracking_status_code',]]])
+                ->andWhere("status = ".\app\models\OrderSendingEds::STATUS_READY." OR ( status = ".\app\models\OrderSendingEds::STATUS_DONE." AND np_tracking_status_code NOT IN (9,10,11,102,103,108,105,106))")
+                ;
+        
         if ($id_user) {
             $sendingEds->andWhere(['id_user' => $id_user]);
         }

@@ -154,6 +154,25 @@ class AddressNovaposhtaForm extends AddressForm {
         }
     }
 
+    public function checkAddress() {
+        $r = false;
+        $this->data_cities = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_CITIES, function() {
+            return $this->setCacheCities();
+        }, self::CACHE_ADDRESS_DURATION_MONTH);
+
+        if (isset($this->data_cities[$this->city_ref])) {
+            $cache_name = 'npwh_' . $this->city_ref;
+
+            $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function() {
+                return $this->setCacheWarehouses();
+            }, self::CACHE_ADDRESS_DURATION_DAY);
+            
+            $r = isset($this->data_warehouses[$this->warehouse_ref]);
+        }
+        
+        return $r ; 
+    }
+
     public function prepareAddress($only_warehouses = false) {
 
         if ($only_warehouses)
@@ -296,18 +315,16 @@ class AddressNovaposhtaForm extends AddressForm {
     }
 
     public function organizationGetContactPersons() {
-        
+
 //           $ref = '9f28c871-e6d7-11e5-a70c-005056801333';
         $page = 1;
-        $ref = $this->np_recipient_ref; 
+        $ref = $this->np_recipient_ref;
 //        $dataContacts = $this->np->getContactPersons($ref, $page);
         $dataContacts = $this->np->getCounterpartyContactPersons($ref);
         if ($dataContacts['success']) {
 //            $found = false;
             foreach ($dataContacts['data'] as $dc) {
-                if ($dc['Phones'] == $this->recipient_phone && $dc['LastName'] == $this->recipient_lastname 
-                        && $dc['FirstName'] == $this->recipient_firstname 
-                        && $dc['MiddleName'] == $this->recipient_middlename) {
+                if ($dc['Phones'] == $this->recipient_phone && $dc['LastName'] == $this->recipient_lastname && $dc['FirstName'] == $this->recipient_firstname && $dc['MiddleName'] == $this->recipient_middlename) {
 //                    $found = true;
                     return $dc['Ref'];
 //                    $this->np_recipient_contact_ref = $dc['Ref'];
@@ -618,12 +635,12 @@ class AddressNovaposhtaForm extends AddressForm {
 
         $sendingEds = \app\models\OrderSendingEds::find()
                 ->select(['id', 'np_ref', 'np_int_doc_number', 'status', 'delivery_type', 'np_tracking_status_code', 'np_tracking_status', 'delivery_recipient_phone', 'np_tracking_checktime'])
-                ->where([ 'delivery_type' => self::DTYPE_NOVAPOSHTA_ID])
+                ->where(['delivery_type' => self::DTYPE_NOVAPOSHTA_ID])
 //                ->andWhere(["OR",['status' => \app\models\OrderSendingEds::STATUS_READY],
 //                    ['status' => \app\models\OrderSendingEds::STATUS_DONE,[ '<=', 'np_tracking_status_code',]]])
-                ->andWhere("status = ".\app\models\OrderSendingEds::STATUS_READY." OR ( status = ".\app\models\OrderSendingEds::STATUS_DONE." AND np_tracking_status_code NOT IN (9,10,11,102,103,108,105,106))")
-                ;
-        
+                ->andWhere("status = " . \app\models\OrderSendingEds::STATUS_READY . " OR ( status = " . \app\models\OrderSendingEds::STATUS_DONE . " AND np_tracking_status_code NOT IN (9,10,11,102,103,108,105,106))")
+        ;
+
         if ($id_user) {
             $sendingEds->andWhere(['id_user' => $id_user]);
         }
@@ -671,7 +688,7 @@ class AddressNovaposhtaForm extends AddressForm {
                         ->params(['Documents' => $documents])
                         ->execute();
 //                break;
-                if ($tracking['success'] && count($tracking['data'])) {
+                if (isset($tracking['success']) && $tracking['data'] && $tracking['success'] && count($tracking['data'])) {
                     foreach ($tracking['data'] as $it) {
                         $m = $models[$it['Number']];
                         $m->np_tracking_status_code = $it['StatusCode'];
@@ -679,12 +696,12 @@ class AddressNovaposhtaForm extends AddressForm {
                         if (isset($it['ScheduledDeliveryDate'])) {
                             $m->np_scheduled_delivery_date = $it['ScheduledDeliveryDate'];
                         }
-                        
+
                         if (empty($m->np_int_doc_createtime))
-                        $m->np_int_doc_createtime = new \yii\db\Expression('NOW()');
-                        
+                            $m->np_int_doc_createtime = new \yii\db\Expression('NOW()');
+
                         $m->np_tracking_checktime = new \yii\db\Expression('NOW()');
-                        
+
                         $m->save();
                     }
                 }

@@ -26,7 +26,9 @@ class ApiController extends BaseController {
                 'rules' => [
                     [
                         // 'create-book', 'order-new','upload-photo'
-                        'actions' => ['change-delivery-type', 'change-delivery-city', 'internet-document-create', 'internet-document-delete', 'np-tracking'],
+                        'actions' => ['change-delivery-type', 'change-delivery-city',
+                            'internet-document-create', 'internet-document-delete',
+                            'np-tracking', 'np-check-address'],
                         'allow' => true,
 //                        'roles' => ['?'],
                         'matchCallback' => function ($rule, $action) {
@@ -163,23 +165,39 @@ class ApiController extends BaseController {
 
 
         return $this->render('json', ['result' => $params]);
-
     }
 
-     
     public function actionNpTracking() {
         $r = true;
 
-        
+
         $dtype = (int) Yii::$app->request->get('dtype');
 
         $cls = AddressForm::$LIST_CLASSES[$dtype];
 
         $ds = new $cls();
-        
+
         $ds->getTracking(Yii::$app->user->id);
 
-        return $this->render('json', ['result' => $r]);        
+        return $this->render('json', ['result' => $r]);
+    }
+
+    /**
+     * проверка актуальности REF города  и склада для новой почты
+     * 
+     */
+    public function actionNpCheckAddress() {
+        $r = false;
+
+        $dtype = (int) Yii::$app->request->get('dtype');
+
+        $cls = AddressForm::$LIST_CLASSES[$dtype];
+
+        $ds = new $cls();
+
+        $r = $ds->checkAddress();
+
+        return $this->render('json', ['result' => $r]);
     }
 
 }

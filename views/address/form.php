@@ -140,7 +140,7 @@ $this->title = 'Данные для доставки';
             $template_warehouses_ref .= Html::endTag('div');
 
             echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])->label('Склад');
-            echo $form->field($address, 'delivery')->textarea(['rows' => '4', 'style' => 'text-align: left; text-transform: none;'])
+            echo $form->field($address, 'delivery_info')->textarea(['rows' => '4', 'style' => 'text-align: left; text-transform: none;'])
                     ->label('Дополнительная информация для доставки этого заказа');
             ?>   
 

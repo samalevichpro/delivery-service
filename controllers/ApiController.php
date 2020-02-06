@@ -166,7 +166,10 @@ class ApiController extends BaseController {
 
         return $this->render('json', ['result' => $params]);
     }
-
+/**
+ *  пример готового запроса локально дебагером смотрим ответ НП http://127.0.0.1:8083/ru/OAql5enOYZnxaftDqcaOpMxcxNcLogF2/api/np-tracking?dtype=2&user_id=11823&order_type=7
+ * @return type
+ */
     public function actionNpTracking() {
         $r = true;
 

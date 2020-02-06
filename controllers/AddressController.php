@@ -64,6 +64,7 @@ class AddressController extends BaseController {
 
         if (Yii::$app->request->isPost) {
 
+
             foreach (AddressForm::$LIST_CLASSES as $name) {
                 $arr_name = explode('\\', $name);
                 $form_name = end($arr_name);
@@ -83,6 +84,15 @@ class AddressController extends BaseController {
 
         if (Yii::$app->request->isPost) {
             if ($address->load(Yii::$app->request->post())) {
+
+                $address->warehouse_name = htmlentities($address->warehouse_name, ENT_QUOTES, "UTF-8");
+                $address->city_name = htmlentities($address->city_name, ENT_QUOTES, "UTF-8");
+                $address->region_name = htmlentities($address->region_name, ENT_QUOTES, "UTF-8");
+                $address->delivery_info = htmlentities($address->delivery_info, ENT_QUOTES, "UTF-8");
+                $address->recipient_firstname = htmlentities($address->recipient_firstname, ENT_QUOTES, "UTF-8");
+                $address->recipient_middlename = htmlentities($address->recipient_middlename, ENT_QUOTES, "UTF-8");
+                $address->recipient_lastname = htmlentities($address->recipient_lastname, ENT_QUOTES, "UTF-8");
+
                 $address->scenario = AddressForm::$LIST_DELIVERY_TYPES_SCENARIO[$dtype];
                 $address->prepareAddress();
 
@@ -106,7 +116,13 @@ class AddressController extends BaseController {
 //            $address->np_recipient_contact_ref = Yii::$app->request->get('recipient_np_contact_ref','');
         }
 
-       
+        $address->warehouse_name = html_entity_decode($address->warehouse_name, ENT_QUOTES, "UTF-8");
+        $address->city_name = html_entity_decode($address->city_name, ENT_QUOTES, "UTF-8");
+        $address->region_name = html_entity_decode($address->region_name, ENT_QUOTES, "UTF-8");
+        $address->delivery_info = html_entity_decode($address->delivery_info, ENT_QUOTES, "UTF-8");
+        $address->recipient_firstname = html_entity_decode($address->recipient_firstname, ENT_QUOTES, "UTF-8");
+        $address->recipient_middlename = html_entity_decode($address->recipient_middlename, ENT_QUOTES, "UTF-8");
+        $address->recipient_lastname = html_entity_decode($address->recipient_lastname, ENT_QUOTES, "UTF-8");
 
         return $this->render('form', ['address' => $address]);
     }

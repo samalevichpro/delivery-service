@@ -692,7 +692,7 @@ class AddressNovaposhtaForm extends AddressForm {
                     foreach ($tracking['data'] as $it) {
                         $m = $models[$it['Number']];
                         $m->np_tracking_status_code = $it['StatusCode'];
-                        $m->np_tracking_status = $it['Status'];
+                        $m->np_tracking_status = htmlentities($it['Status'], ENT_QUOTES, "UTF-8");
                         if (isset($it['ScheduledDeliveryDate'])) {
                             $m->np_scheduled_delivery_date = $it['ScheduledDeliveryDate'];
                         }

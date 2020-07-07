@@ -128,8 +128,9 @@ class AddressNovaposhtaForm extends AddressForm {
                 $r_city = trim($this->city_name) == $this->data_cities[$this->city_ref]['name'];
 
                 if ($r_city) {
-
+//htmlentities($address->recipient_middlename, ENT_QUOTES, "UTF-8")
                     $r_warehouse = ( isset($this->data_warehouses[$this->warehouse_ref]['name']) && (trim($this->warehouse_name) == $this->data_warehouses[$this->warehouse_ref]['name']));
+//                    $r_warehouse = ( isset($this->data_warehouses[$this->warehouse_ref]['name']) && (trim(htmlentities( $this->warehouse_name, ENT_QUOTES, "UTF-8")) == htmlentities($this->data_warehouses[$this->warehouse_ref]['name'], ENT_QUOTES, "UTF-8") ));
                 } else {
                     $r_city = false;
                 }
@@ -166,11 +167,11 @@ class AddressNovaposhtaForm extends AddressForm {
             $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function() {
                 return $this->setCacheWarehouses();
             }, self::CACHE_ADDRESS_DURATION_DAY);
-            
+
             $r = isset($this->data_warehouses[$this->warehouse_ref]);
         }
-        
-        return $r ; 
+
+        return $r;
     }
 
     public function prepareAddress($only_warehouses = false) {

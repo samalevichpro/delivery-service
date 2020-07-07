@@ -38,7 +38,10 @@ class AddressController extends BaseController {
         ];
     }
 
-    public function actionIndex() {
+    public function actionIndex() { 
+        
+        exit();
+        
 
 //        $adressForm = new AddressForm();
 //        

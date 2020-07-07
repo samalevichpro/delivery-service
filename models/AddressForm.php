@@ -322,7 +322,7 @@ class AddressForm extends Model {
         $userPb->delivery_city_ref = $this->city_ref;
         $userPb->delivery_city_name = $this->city_name;
         $userPb->delivery_warehouse_ref = $this->warehouse_ref;
-        $userPb->delivery_warehouse_name = $this->warehouse_name;
+        $userPb->delivery_warehouse_name = htmlentities($this->warehouse_name, ENT_QUOTES, "UTF-8");
         $userPb->delivery_info = $this->delivery_info;
         $userPb->delivery_type = $this->delivery_type;
 //        $user->np_recipient_type = $this->np_recipient_type;
@@ -359,7 +359,7 @@ class AddressForm extends Model {
             $model->delivery_city_ref = $this->city_ref;
             $model->delivery_city_name = $this->city_name;
             $model->delivery_warehouse_ref = $this->warehouse_ref;
-            $model->delivery_warehouse_name = $this->warehouse_name;
+            $model->delivery_warehouse_name = htmlentities($this->warehouse_name, ENT_QUOTES, "UTF-8");;
             $model->delivery_info = $this->delivery_info;
             $model->delivery_type = $this->delivery_type;
 

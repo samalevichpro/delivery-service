@@ -344,9 +344,14 @@ class AddressNovaposhtaForm extends AddressForm {
         $this->recipient_phone = str_replace($removables, "", $this->recipient_phone);
 
         if ($counterpartyType == 'PrivatePerson') {
-            $recipient['FirstName'] = $this->recipient_firstname;
-            $recipient['MiddleName'] = $this->recipient_middlename;
-            $recipient['LastName'] = $this->recipient_lastname;
+//            $recipient['FirstName'] = $this->recipient_firstname;
+//            $recipient['MiddleName'] = $this->recipient_middlename;
+//            $recipient['LastName'] = $this->recipient_lastname;
+            $recipient['FirstName'] = html_entity_decode($this->recipient_firstname,ENT_QUOTES, "UTF-8");
+            $recipient['MiddleName'] = html_entity_decode($this->recipient_middlename,ENT_QUOTES, "UTF-8");
+            $recipient['LastName'] = html_entity_decode($this->recipient_lastname,ENT_QUOTES, "UTF-8");
+            
+            
             $recipient['Phone'] = $this->recipient_phone;
         } else {
             $recipient['FirstName'] = 'Ющак Володимир Миколайович';

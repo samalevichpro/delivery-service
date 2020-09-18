@@ -38,10 +38,10 @@ class AddressController extends BaseController {
         ];
     }
 
-    public function actionIndex() { 
-        
+    public function actionIndex() {
+
         exit();
-        
+
 
 //        $adressForm = new AddressForm();
 //        
@@ -109,7 +109,9 @@ class AddressController extends BaseController {
 
             $address->scenario = AddressForm::$LIST_DELIVERY_TYPES_SCENARIO[$dtype];
             $address->prepareAddress();
-            $address->url_referrer = Yii::$app->request->referrer;
+
+            $address->url_referrer = Yii::$app->request->referrer.urldecode(Yii::$app->request->get('back_url'));
+
 //            $address->delivery = Yii::$app->request->get('order_dd','');
 //            $address->recipient_lastname = Yii::$app->request->get('recipient_ln','');
 //            $address->recipient_middlename = Yii::$app->request->get('recipient_mn','');

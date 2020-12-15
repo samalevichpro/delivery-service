@@ -320,7 +320,7 @@ class AddressForm extends Model {
 
 
         $userPb->delivery_city_ref = $this->city_ref;
-        $userPb->delivery_city_name = $this->city_name;
+        $userPb->delivery_city_name = htmlentities($this->city_name, ENT_QUOTES, "UTF-8");
         $userPb->delivery_warehouse_ref = $this->warehouse_ref;
         $userPb->delivery_warehouse_name = htmlentities($this->warehouse_name, ENT_QUOTES, "UTF-8");
         $userPb->delivery_info = $this->delivery_info;

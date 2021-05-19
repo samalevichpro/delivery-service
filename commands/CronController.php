@@ -46,7 +46,6 @@ class CronController extends Controller {
     }
 
     public function actionTest() {
-
         AddressNovaposhtaForm::setCacheCounterpartyContactPerson();
 //        AddressNovaposhtaForm::setCacheCounterparties();
 //        Yii::$app->cache->set(AddressAnothermethodForm::CACHE_ADDRESS_CITIES, $data, AddressAnothermethodForm::CACHE_ADDRESS_DURATION_MONTH);

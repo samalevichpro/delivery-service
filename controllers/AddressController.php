@@ -26,7 +26,7 @@ class AddressController extends BaseController {
                 'rules' => [
                     [
                         // 'create-book', 'order-new','upload-photo'
-                        'actions' => ['form'],
+                        'actions' => ['form','index'],
                         'allow' => true,
 //                        'roles' => ['?'],
                         'matchCallback' => function ($rule, $action) {
@@ -39,6 +39,33 @@ class AddressController extends BaseController {
     }
 
     public function actionIndex() {
+        
+        
+         $token = Yii::$app->params['novaposhta_v2_key'];
+        $np = new \LisDev\Delivery\NovaPoshtaApi2(
+                Yii::$app->params['novaposhta_v2_key'], Yii::$app->language, // Язык возвращаемых данных: ru (default) | ua | en
+                FALSE, // При ошибке в запросе выбрасывать Exception: FALSE (default) | TRUE
+                'curl' // Используемый механизм запроса: curl (defalut) | file_get_content
+        );
+        $r = $np->getWarehouses('db5c897c-391c-11dd-90d9-001a92567626');
+//        
+//          $result = $np
+//                ->model('Address')
+//                ->method('getWarehouses')
+//                ->params(['CityRef' => 'ffe4f066-a82a-11eb-bdc5-b8830365bd14'])
+//                ->execute();
+        
+        if ($r['success'] && count($r['data'])){
+            foreach ($r['data'] as $it){
+                if ($it['Ref'] == 'ffe4f066-a82a-11eb-bdc5-b8830365bd14' && $it['CategoryOfWarehouse'] == 'Postomat' ){
+                    print_r($it);
+                    break;
+                }
+            }
+                
+        }
+        
+//        print_r($r);
 
         exit();
 

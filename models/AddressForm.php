@@ -84,6 +84,14 @@ class AddressForm extends Model {
     public $seat = 0;
     public $weight = 0;
     public $volume_general = 0;
+    
+//  для отправки на Поштомат Новой Пошти
+    public $volumetric_width = 0;
+// Длина одного места отправления            
+    public $volumetric_length = 0;
+// Высота одного места отправления            
+    public $volumetric_height = 0;
+    
 // Новая почта ref ЕН
     public $np_ref;
 //  Тип плательщика
@@ -283,6 +291,9 @@ class AddressForm extends Model {
                 foreach ($arr_weight as $key => $weight) {
                     $this->weight += floatval($weight);
                     $this->volume_general += floatval($arr_length[$key]) * floatval($arr_width[$key]) * floatval($arr_height[$key]);
+                    $this->volumetric_length += floatval($arr_length[$key]);
+                    $this->volumetric_width += floatval($arr_width[$key]);
+                    $this->volumetric_height += floatval($arr_height[$key]);
                 }
 
                 $this->volume_general = $this->volume_general * 10 ** -6;

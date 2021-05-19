@@ -157,14 +157,14 @@ class AddressNovaposhtaForm extends AddressForm {
 
     public function checkAddress() {
         $r = false;
-        $this->data_cities = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_CITIES, function() {
+        $this->data_cities = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_CITIES, function () {
             return $this->setCacheCities();
         }, self::CACHE_ADDRESS_DURATION_MONTH);
 
         if (isset($this->data_cities[$this->city_ref])) {
             $cache_name = 'npwh_' . $this->city_ref;
 
-            $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function() {
+            $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function () {
                 return $this->setCacheWarehouses();
             }, self::CACHE_ADDRESS_DURATION_DAY);
 
@@ -180,7 +180,7 @@ class AddressNovaposhtaForm extends AddressForm {
             goto warehouses;
 
 
-        $this->data_cities = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_CITIES, function() {
+        $this->data_cities = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_CITIES, function () {
             return $this->setCacheCities();
         }, self::CACHE_ADDRESS_DURATION_MONTH);
         $this->list_cities = [];
@@ -192,11 +192,9 @@ class AddressNovaposhtaForm extends AddressForm {
                 if ($ref == $this->city_ref) {
                     $this->city_name = $it['name'];
 
-
-                    $this->data_regions = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_REGIONS, function() {
+                    $this->data_regions = Yii::$app->cache->getOrSet(self::CACHE_ADDRESS_REGIONS, function () {
                         return $this->setCacheRegions();
                     }, self::CACHE_ADDRESS_DURATION_MONTH);
-
 
                     $this->region_name = $this->data_regions[$it['region_ref']]['name'];
                 }
@@ -209,8 +207,7 @@ class AddressNovaposhtaForm extends AddressForm {
 
             $cache_name = 'npwh_' . $this->city_ref;
 
-
-            $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function() {
+            $this->data_warehouses = Yii::$app->cache->getOrSet($cache_name, function () {
                 return $this->setCacheWarehouses();
             }, self::CACHE_ADDRESS_DURATION_DAY);
 
@@ -347,11 +344,10 @@ class AddressNovaposhtaForm extends AddressForm {
 //            $recipient['FirstName'] = $this->recipient_firstname;
 //            $recipient['MiddleName'] = $this->recipient_middlename;
 //            $recipient['LastName'] = $this->recipient_lastname;
-            $recipient['FirstName'] = html_entity_decode($this->recipient_firstname,ENT_QUOTES, "UTF-8");
-            $recipient['MiddleName'] = html_entity_decode($this->recipient_middlename,ENT_QUOTES, "UTF-8");
-            $recipient['LastName'] = html_entity_decode($this->recipient_lastname,ENT_QUOTES, "UTF-8");
-            
-            
+            $recipient['FirstName'] = html_entity_decode($this->recipient_firstname, ENT_QUOTES, "UTF-8");
+            $recipient['MiddleName'] = html_entity_decode($this->recipient_middlename, ENT_QUOTES, "UTF-8");
+            $recipient['LastName'] = html_entity_decode($this->recipient_lastname, ENT_QUOTES, "UTF-8");
+
             $recipient['Phone'] = $this->recipient_phone;
         } else {
             $recipient['FirstName'] = 'Ющак Володимир Миколайович';
@@ -360,12 +356,8 @@ class AddressNovaposhtaForm extends AddressForm {
 
         $recipient['Email'] = '';
 
-
-
         $recipient['CounterpartyType'] = $counterpartyType;
         $recipient['CounterpartyProperty'] = "Recipient";
-
-
 
         $recipientCounterparty = $this->np->model('Counterparty')->save($recipient);
 
@@ -431,6 +423,18 @@ class AddressNovaposhtaForm extends AddressForm {
         ];
     }
 
+    public function verifyPostomat() {
+        $r = $this->np->getWarehouses($this->city_ref);
+        if ($r['success'] && count($r['data'])) {
+            foreach ($r['data'] as $it) {
+                if ($it['Ref'] == $this->warehouse_ref && $it['CategoryOfWarehouse'] == 'Postomat') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public function deleteInternetDocument() {
         $result = $this->np
                 ->model('InternetDocument')
@@ -438,14 +442,13 @@ class AddressNovaposhtaForm extends AddressForm {
                 ->params(['DocumentRefs' => $this->np_ref])
                 ->execute();
 
-
         return $result;
     }
 
     public function createInternetDocument() {
 
 
-        $sender = Yii::$app->cache->getOrSet(self::CACHE_SENDER, function() {
+        $sender = Yii::$app->cache->getOrSet(self::CACHE_SENDER, function () {
             return $this->setCacheSender();
         }, self::CACHE_ADDRESS_DURATION_DAY);
 
@@ -459,20 +462,34 @@ class AddressNovaposhtaForm extends AddressForm {
             "DateTime" => date('d.m.Y'),
 // Тип груза
             "CargoType" => getenv('NOVAPOSHTA_V2_CARGO_TYPE'),
-// Объем общий, м.куб (min - 0.0004), 
-            "VolumeGeneral" => $this->volume_general,
-// min - 0,1 Вес фактический, кго            
-            "Weight" => $this->weight,
 // Технология доставки            
             "ServiceType" => getenv('NOVAPOSHTA_V2_SERVICE_TYPE'),
-// Целое число, количество мест отправления            
-            "SeatsAmount" => $this->seat,
 // Текстовое поле, вводиться для доп. описания             
             "Description" => "Поліграфічна продукція",
 // Целое число, объявленная стоимость            
             "Cost" => getenv('NOVAPOSHTA_V2_COST')
         ];
-
+        if ($this->verifyPostomat() && $this->seat == 1) {
+// Параметр груза для каждого места отправления
+            $params["OptionsSeat"][] = [
+// Объем одного места отправления
+            "volumetricVolume" => $this->volume_general,
+// Ширина одного места отправления
+            "volumetricWidth" => $this->volumetric_width,
+// Длина одного места отправления            
+            "volumetricLength" => $this->volumetric_length,
+// Высота одного места отправления            
+            "volumetricHeight" => $this->volumetric_height,
+// Фактический вес
+            "weight" => $this->weight ];
+        } else {
+            // Объем общий, м.куб (min - 0.0004), 
+            $params["VolumeGeneral"] = $this->volume_general;
+// min - 0,1 Вес фактический, кго            
+            $params["Weight"] = $this->weight;
+// Целое число, количество мест отправления            
+            $params["SeatsAmount"] = $this->seat;
+        }
 
         if ($this->np_backward_delivery_f) {
             $params["BackwardDeliveryData"] = [
@@ -503,7 +520,6 @@ class AddressNovaposhtaForm extends AddressForm {
                 ->params(array_merge($params, $sender, $recipient))
                 ->execute();
 
-
         return $result;
     }
 
@@ -533,7 +549,6 @@ class AddressNovaposhtaForm extends AddressForm {
 //         $d = $np->getCounterpartyContactPersons($ref);
 
         echo print_r($d, true);
-
 
 //
 //        $page = 0;
@@ -572,10 +587,7 @@ class AddressNovaposhtaForm extends AddressForm {
 
         $continue_c = true;
 
-
-
         $page_c = 1;
-
 
         while ($continue_c) {
 
@@ -591,10 +603,8 @@ class AddressNovaposhtaForm extends AddressForm {
                 foreach ($counterparties['data'] as $key => $it) {
                     echo 'Counterparty' . PHP_EOL;
 
-
 //                    if ($it['CounterpartyType'] == 'PrivatePerson') {
                     echo print_r($it, true) . PHP_EOL;
-
 
                     $page_p = 1;
                     $continue_p = true;
@@ -653,7 +663,6 @@ class AddressNovaposhtaForm extends AddressForm {
 
         $data = $sendingEds->all();
 
-
         if (count($data)) {
 
             $group_key = 0;
@@ -661,7 +670,6 @@ class AddressNovaposhtaForm extends AddressForm {
             $group_size = 100;
             $documents_group[$group_key] = [];
             $models = [];
-
 
             foreach ($data as $key => $model) {
                 if ($group_total >= $group_size) {

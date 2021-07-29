@@ -1,6 +1,6 @@
 <?php
 
-( new \Dotenv\Dotenv( __DIR__ . '/..' ) )->load();
+( new \Dotenv\Dotenv(__DIR__ . '/..'))->load();
 $params = require __DIR__ . '/params.php';
 $db_eds = require __DIR__ . '/db_eds.php';
 $db_pb = require __DIR__ . '/db_pb.php';
@@ -47,12 +47,10 @@ $config = [
             'enableAutoLogin' => true,
             'enableSession' => true
         ],
-        
         'session' => [
             // this is the name of the session cookie used for login on the frontend
             'name' => 'app-delivery-service',
         ],
-        
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
@@ -91,8 +89,9 @@ $config = [
             'enableDefaultLanguageUrlCode' => true,
             'rules' => [
 //                '<language>/address' => 'address/index',
-///<user_id>/<user_token>                
-//                'address/<access_token>' => 'address/form',
+                '<access_token>/<controller>/<action>/<user_id>/<city_ref>/<warehouse_ref>/<order_type>/<order_id>' => 'np/address',
+                '<access_token>/<controller>/<action>/<user_id>/<city_ref>' => 'np/warehouses',
+                '<access_token>/<controller>/<action>/<user_id>' => 'np/cities',
                 '<access_token>/<controller>/<action>' => '<controller>/<action>',
             ]
         ],
@@ -102,13 +101,13 @@ $config = [
 ];
 
 //if (YII_ENV_DEV) {
-if (getenv('YII_ENV_DEV')){
+if (getenv('YII_ENV_DEV')) {
     // configuration adjustments for 'dev' environment
     $config['bootstrap'][] = 'debug';
     $config['modules']['debug'] = [
         'class' => 'yii\debug\Module',
         // uncomment the following to add your IP if you are not connecting from localhost.
-        'allowedIPs' => ['127.0.0.1', '172.24.0.1',  '::1', '*'],
+        'allowedIPs' => ['127.0.0.1', '172.24.0.1', '::1', '*'],
     ];
 
     $config['bootstrap'][] = 'gii';

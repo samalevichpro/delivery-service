@@ -36,3 +36,5 @@ phpunit.phar
 
 # project variables
 .env
+
+.realsync

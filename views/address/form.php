@@ -43,10 +43,10 @@ $this->title = 'Данные для доставки';
             <?php
             echo $form->field($address, 'np_recipient_ref')->hiddenInput(['id' => 'np-recipient-ref'])->label(false);
             echo $form->field($address, 'np_recipient_contact_ref')->hiddenInput(['id' => 'np-recipient-contact-ref'])->label(false);
-            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname']);
-            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname']);
-            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename']);
-            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone']);
+            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off']);
+            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off']);
+            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off']);
+            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off']);
             ?>
 
 
@@ -67,7 +67,7 @@ $this->title = 'Данные для доставки';
             $template_city_ref .= AutoComplete::widget([
                         'model' => $address,
                         'attribute' => 'city_name',
-                        'options' => ['id' => 'delivery-city', 'class' => 'form-control', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID],
+                        'options' => ['id' => 'delivery-city', 'class' => 'form-control', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID],
                         'clientOptions' => [
                             'source' => new JsExpression(" function(request, response){
                                     var term = request.term;
@@ -112,7 +112,7 @@ $this->title = 'Данные для доставки';
             $template_warehouses_ref .= AutoComplete::widget([
                         'model' => $address,
                         'attribute' => 'warehouse_name',
-                        'options' => ['id' => 'delivery-warehouse', 'class' => 'form-control', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID],
+                        'options' => ['id' => 'delivery-warehouse', 'class' => 'form-control', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID],
                         'clientOptions' => [
 //                            'source' => $address->list_warehouses,
                             'source' => new JsExpression(" function(request, response){
@@ -139,7 +139,7 @@ $this->title = 'Данные для доставки';
             $template_warehouses_ref .= Html::endTag('div');
             $template_warehouses_ref .= Html::endTag('div');
 
-            echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])->label('Склад');
+            echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])->label('Номер склада или поштомата');
             echo $form->field($address, 'delivery_info')->textarea(['rows' => '4', 'style' => 'text-align: left; text-transform: none;'])
                     ->label('Дополнительная информация для доставки этого заказа');
             ?>   

@@ -473,15 +473,15 @@ class AddressNovaposhtaForm extends AddressForm {
 // Параметр груза для каждого места отправления
             $params["OptionsSeat"][] = [
 // Объем одного места отправления
-            "volumetricVolume" => $this->volume_general,
+                "volumetricVolume" => $this->volume_general,
 // Ширина одного места отправления
-            "volumetricWidth" => $this->volumetric_width,
+                "volumetricWidth" => $this->volumetric_width,
 // Длина одного места отправления            
-            "volumetricLength" => $this->volumetric_length,
+                "volumetricLength" => $this->volumetric_length,
 // Высота одного места отправления            
-            "volumetricHeight" => $this->volumetric_height,
+                "volumetricHeight" => $this->volumetric_height,
 // Фактический вес
-            "weight" => $this->weight ];
+                "weight" => $this->weight];
         } else {
             // Объем общий, м.куб (min - 0.0004), 
             $params["VolumeGeneral"] = $this->volume_general;
@@ -721,6 +721,33 @@ class AddressNovaposhtaForm extends AddressForm {
                 }
             }
         }
+    }
+
+    public function saveOnlyOrder() {
+        $r = false;
+        $this->getParamsFromOrder();
+        if ($this->checkAddress()) {
+
+
+//         if ($userPb->np_recipient_type == self::NP_RTYPE_ORGANIZATION) {
+//                $this->np_recipient_type = self::NP_RTYPE_ORGANIZATION;
+//                $this->np_recipient_ref = $user->np_recipient_ref;
+//                $this->np_recipient_contact_ref = $this->organizationGetContactPersons();
+//                
+//            } else {
+            if ($this->np_recipient_type == self::NP_RTYPE_PRIVATEPERSON) {
+                $model = $this->getOrderModel();
+
+                if (empty($this->np_recipient_ref) || $this->np_recipient_ref != Yii::$app->request->get('recipient_np_ref', '')) {
+                    list ($this->np_recipient_ref, $this->np_recipient_contact_ref) = $this->saveRecipient();
+                }
+
+                $model->np_recipient_ref = $this->np_recipient_ref;
+                $model->np_recipient_contact_ref = $this->np_recipient_contact_ref;
+                $r = $model->save();
+            }
+        }
+        return $r;
     }
 
 }

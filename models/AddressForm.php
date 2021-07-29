@@ -234,8 +234,11 @@ class AddressForm extends Model {
 
                         break;
                     case getenv('ORDER_USER'):
-                        $clsName = '\app\models\User';
-                       
+                        $clsName = '\app\models\User';                       
+                        break;
+                    case getenv('ORDER_PHOCENTER'):
+                        $clsName = '\app\models\PhocenterOrder';                       
+                        $fields[] = 'id_user';
                         break;
                 }
                 break;

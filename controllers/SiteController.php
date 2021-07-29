@@ -61,7 +61,7 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        
+        $this->layout = 'json';
         echo 'START INDEX'; 
         
         exit();

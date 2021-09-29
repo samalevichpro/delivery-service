@@ -148,9 +148,9 @@ class AddressNovaposhtaForm extends AddressForm {
             return parent::beforeValidate();
         } else {
             if (!$r_city)
-                $this->addError('city_ref', 'Выберите город из выпадающего списка');
+                $this->addError('city_ref', Yii::t('app','Выберите город из выпадающего списка'));
             if (isset($r_warehouse) && !$r_warehouse)
-                $this->addError('warehouse_ref', 'Выберите склад из выпадающего списка');
+                $this->addError('warehouse_ref', Yii::t('app','Выберите склад из выпадающего списка'));
             return false;
         }
     }

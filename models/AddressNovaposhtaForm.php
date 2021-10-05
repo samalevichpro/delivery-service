@@ -458,7 +458,7 @@ class AddressNovaposhtaForm extends AddressForm {
 // Тип плательщика
             "PayerType" => self::$LIST_PAYER_TYPE[$this->np_payer_type],
 // Форма оплаты getenv('NOVAPOSHTA_V2_PAYMENT_METHOD')  Формы оплаты  Безналичный расчет->NonCash  Наличный расчет->Cash  
-            "PaymentMethod" =>  (($this->np_payer_type == self::PAYER_TYPE_RECIPIENT )?  'Cash' : 'NonCash'),
+            "PaymentMethod" =>  $this->np_payer_type == self::PAYER_TYPE_RECIPIENT ?  'Cash' : 'NonCash',
             "DateTime" => date('d.m.Y'),
 // Тип груза
             "CargoType" => getenv('NOVAPOSHTA_V2_CARGO_TYPE'),

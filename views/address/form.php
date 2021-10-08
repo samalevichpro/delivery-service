@@ -6,7 +6,7 @@ use yii\bootstrap\ActiveForm;
 use yii\jui\AutoComplete;
 use yii\web\JsExpression;
 
-$this->title = 'Данные для доставки';
+$this->title =  Yii::t('app','Данные для доставки') ;
 
 //$this->title = Yii::$app->params['novaposhta_v2_key'];
 ?>
@@ -43,10 +43,10 @@ $this->title = 'Данные для доставки';
             <?php
             echo $form->field($address, 'np_recipient_ref')->hiddenInput(['id' => 'np-recipient-ref'])->label(false);
             echo $form->field($address, 'np_recipient_contact_ref')->hiddenInput(['id' => 'np-recipient-contact-ref'])->label(false);
-            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off']);
-            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off']);
-            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off']);
-            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off']);
+            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_lastname')) );
+            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_firstname')) );
+            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_middlename')) );
+            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_phone')) );
             ?>
 
 
@@ -102,7 +102,7 @@ $this->title = 'Данные для доставки';
             $template_city_ref .= Html::endTag('div');
             $template_city_ref .= Html::endTag('div');
 
-            echo $form->field($address, 'city_ref', ['template' => $template_city_ref])->hiddenInput(['id' => 'city-ref'])->label('Город');
+            echo $form->field($address, 'city_ref', ['template' => $template_city_ref])->hiddenInput(['id' => 'city-ref'])->label(Yii::t('app','Город'));
 
             $template_warehouses_ref = Html::beginTag('div', ['class' => 'row wrap-warehouse']);
             $template_warehouses_ref .= '{label}';
@@ -139,9 +139,10 @@ $this->title = 'Данные для доставки';
             $template_warehouses_ref .= Html::endTag('div');
             $template_warehouses_ref .= Html::endTag('div');
 
-            echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])->label('Номер склада или поштомата');
+            echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])
+                    ->label(Yii::t('app',"Номер склада или поштомата"));
             echo $form->field($address, 'delivery_info')->textarea(['rows' => '4', 'style' => 'text-align: left; text-transform: none;'])
-                    ->label('Дополнительная информация для доставки этого заказа');
+                    ->label(Yii::t('app',"Дополнительная информация для доставки этого заказа"));
             ?>   
 
 
@@ -151,9 +152,9 @@ $this->title = 'Данные для доставки';
         <div class="row form-group">
             <div class="col-lg-12 col-sm-12">
 
-                <?= Html::button('Сохранить', ['class' => 'btn btn-primary  pull-right', 'id' => 'btn-save-address']) ?>
-                <?= Html::button('Закрыть', ['class' => 'btn btn-default pull-right']) ?>
-                <?php //  Html::submitButton('Сохранить', ['class' => 'btn btn-primary', 'id' => 'btn-save-delivery'])  ?>
+                <?= Html::button(Yii::t('app','Сохранить'), ['class' => 'btn btn-primary  pull-right', 'id' => 'btn-save-address']) ?>
+                <?= Html::button(Yii::t('app','Закрыть'), ['class' => 'btn btn-default pull-right']) ?>
+                
             </div>
         </div>
 

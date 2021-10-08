@@ -84,14 +84,12 @@ class AddressForm extends Model {
     public $seat = 0;
     public $weight = 0;
     public $volume_general = 0;
-    
 //  для отправки на Поштомат Новой Пошти
     public $volumetric_width = 0;
 // Длина одного места отправления            
     public $volumetric_length = 0;
 // Высота одного места отправления            
     public $volumetric_height = 0;
-    
 // Новая почта ref ЕН
     public $np_ref;
 //  Тип плательщика
@@ -100,7 +98,6 @@ class AddressForm extends Model {
     public $np_backward_delivery_f;
     public $np_backward_delivery_cash;
 
-    
     //1 	Нова пошта очікує надходження від відправника
 //2 	Видалено
 //3 	Номер не знайдено
@@ -123,7 +120,7 @@ class AddressForm extends Model {
 //105 	Припинено зберігання
 //106 	Одержано і створено ЄН зворотньої доставки    
 
-    
+
     const NP_TRACKING_AWAITS_FROM_SENDER = 1;
     const NP_TRACKING_REMOVE = 2;
     const NP_TRACKING_NOT_FOUND = 3;
@@ -143,7 +140,7 @@ class AddressForm extends Model {
             [['recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone'], 'required'],
             [[], 'required', 'on' => self::SCENARIO_ANOTHER_METHOD],
             [['city_name', 'warehouse_name'], 'required', 'on' => self::SCENARIO_NOVAPOSHTA],
-            [['city_ref', 'city_name', 'warehouse_ref', 'warehouse_name',  'delivery_type', 'url_referrer',
+            [['city_ref', 'city_name', 'warehouse_ref', 'warehouse_name', 'delivery_type', 'url_referrer',
             'np_recipient_type', 'np_recipient_ref', 'np_recipient_contact_ref', 'recipient_organization',
             'recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone',
             'np_payer_type', 'np_backward_delivery_f', 'np_backward_delivery_cash', 'np_recipient_ownership_form', 'delivery_info'
@@ -152,8 +149,11 @@ class AddressForm extends Model {
     }
 
     public function __construct() {
+//        $this->list_dtypes = self::$LIST_DELIVERY_TYPES;
 
-        $this->list_dtypes = self::$LIST_DELIVERY_TYPES;
+        foreach (self::$LIST_DELIVERY_TYPES as $id => $name) {
+            $this->list_dtypes[$id] = \Yii::t('app', $name);
+        }
     }
 
     public function attributeLabels() {
@@ -165,6 +165,23 @@ class AddressForm extends Model {
             'recipient_lastname' => 'Фамилия',
             'recipient_phone' => 'Телефон, +38xxxxxxxxxx (Украина)'
         ];
+    }
+
+    public function afterValidate() {
+
+        parent::afterValidate();
+        if (count($this->errors)) {
+            $newErrors = [] ; 
+            foreach ($this->errors as $field => $messages) {
+                foreach ($messages as $key => $m) {
+                    $newErrors[$field][$key] = Yii::t('app', $m);
+                }
+            }
+            
+            $this->clearErrors();
+            $this->addErrors($newErrors);
+            
+        }
     }
 
     public function prepareAddress() {
@@ -189,12 +206,12 @@ class AddressForm extends Model {
                 switch ($this->order_type) {
                     case getenv('ORDER_BOOK'):
                         $clsName = '\app\models\OrderBookPb';
-                       
+
                         break;
                     case getenv('ORDER_PHOTO'):
                     case getenv('ORDER_CANVAS'):
                         $clsName = '\app\models\OrderPrintPb';
-                       
+
                         break;
                 }
                 break;
@@ -202,23 +219,23 @@ class AddressForm extends Model {
                 switch ($this->order_type) {
                     case getenv('ORDER_BOOK'):
                         $clsName = '\app\models\OrderAlbumEds';
-                       
+
                         break;
                     case getenv('ORDER_PHOTO'):
                         $clsName = '\app\models\OrderPhotoEds';
-                       
+
                         break;
                     case getenv('ORDER_CANVAS'):
                         $clsName = '\app\models\OrderCanvasEds';
-                       
+
                         break;
                     case getenv('ORDER_PRODUCT'):
                         $clsName = '\app\models\OrderProductEds';
-                       
+
                         break;
                     case getenv('ORDER_NS'):
                         $clsName = '\app\models\OrderNonstandardEds';
-                       
+
                         break;
                     case getenv('ORDER_SENDING'):
                         $clsName = '\app\models\OrderSendingEds';
@@ -234,10 +251,10 @@ class AddressForm extends Model {
 
                         break;
                     case getenv('ORDER_USER'):
-                        $clsName = '\app\models\User';                       
+                        $clsName = '\app\models\User';
                         break;
                     case getenv('ORDER_PHOCENTER'):
-                        $clsName = '\app\models\PhocenterOrder';                       
+                        $clsName = '\app\models\PhocenterOrder';
                         $fields[] = 'id_user';
                         break;
                 }
@@ -282,14 +299,12 @@ class AddressForm extends Model {
                 $this->np_backward_delivery_f = $model->np_backward_delivery_f;
                 $this->np_backward_delivery_cash = $model->np_backward_delivery_cash;
 
-
                 $this->seat = $model->seat;
 
                 $arr_weight = $model->seat_weight->getValue();
                 $arr_length = $model->seat_length->getValue();
                 $arr_width = $model->seat_width->getValue();
                 $arr_height = $model->seat_height->getValue();
-
 
                 foreach ($arr_weight as $key => $weight) {
                     $this->weight += floatval($weight);
@@ -300,7 +315,7 @@ class AddressForm extends Model {
                 }
 
                 $this->volume_general = $this->volume_general * 10 ** -6;
-            } 
+            }
 
             return true;
         } else {
@@ -331,7 +346,6 @@ class AddressForm extends Model {
         $userPb = UserPb::find()->select($fields)
                 ->where(['id' => $user_id])
                 ->one();
-
 
         $userPb->delivery_city_ref = $this->city_ref;
         $userPb->delivery_city_name = htmlentities($this->city_name, ENT_QUOTES, "UTF-8");
@@ -373,7 +387,8 @@ class AddressForm extends Model {
             $model->delivery_city_ref = $this->city_ref;
             $model->delivery_city_name = $this->city_name;
             $model->delivery_warehouse_ref = $this->warehouse_ref;
-            $model->delivery_warehouse_name = htmlentities($this->warehouse_name, ENT_QUOTES, "UTF-8");;
+            $model->delivery_warehouse_name = htmlentities($this->warehouse_name, ENT_QUOTES, "UTF-8");
+            ;
             $model->delivery_info = $this->delivery_info;
             $model->delivery_type = $this->delivery_type;
 
@@ -387,7 +402,6 @@ class AddressForm extends Model {
             $model->np_recipient_contact_ref = $this->np_recipient_contact_ref;
 
             $r = $model->save();
-
 
             $userEds = User::find()->select($fields)
                     ->where(['id' => $user_id])

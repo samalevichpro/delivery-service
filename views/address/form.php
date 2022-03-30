@@ -5,8 +5,16 @@ use yii\helpers\Url;
 use yii\bootstrap\ActiveForm;
 use yii\jui\AutoComplete;
 use yii\web\JsExpression;
+use app\models\AddressForm;
 
-$this->title =  Yii::t('app','Данные для доставки') ;
+$this->title = Yii::t('app', 'Данные для доставки');
+
+
+if ($address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID ){
+    $displayValue = 'none';    
+} else {
+    $displayValue = 'block';
+}
 
 //$this->title = Yii::$app->params['novaposhta_v2_key'];
 ?>
@@ -25,49 +33,56 @@ $this->title =  Yii::t('app','Данные для доставки') ;
                 'enableClientValidation' => false,
     ]);
 
-
     echo $form->field($address, 'url_referrer')->hiddenInput()->label(false);
     ?>
 
 
     <div class="row">
 
-        <?= Html::activeRadioList($address, 'delivery_type', $address->list_dtypes, ['class' => 'switch-dtypes']) ?>
+        <?= Html::activeRadioList($address, 'delivery_type', $address->list_dtypes, ['class' => 'switch-dtypes', 'separator' => '<br>']) ?>
 
 
     </div>
 
     <div class="row">
-        <div class="col-lg-5 col-sm-12 wrap-delivery">
+
+        <?php
+//            if ($address->delivery_type == AddressForm::DTYPE_INTL_ID){
+//                echo $this->render('_form_input_intl');
+//            } else{
+//                echo $this->render('_form_input', ['form' => $form, 'address' => $address]);
+//            }
+//        
+        ?>
+
+        <div id="col-1" class="col-lg-5 col-sm-12 wrap-delivery" style="display:<?= $displayValue ?>;">
 
             <?php
-            echo $form->field($address, 'np_recipient_ref')->hiddenInput(['id' => 'np-recipient-ref'])->label(false);
-            echo $form->field($address, 'np_recipient_contact_ref')->hiddenInput(['id' => 'np-recipient-contact-ref'])->label(false);
-            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_lastname')) );
-            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_firstname')) );
-            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_middlename')) );
-            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off'])->label( Yii::t('app',$address->getAttributeLabel('recipient_phone')) );
+            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID ])->label(Yii::t('app', $address->getAttributeLabel('recipient_lastname')));
+            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_firstname')));
+            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_middlename')));
+            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_phone')));
             ?>
-
-
-
-
 
         </div>
 
-        <div class="col-lg-offset-1  col-lg-6 col-sm-12">
+        <div id="col-2"  class="col-lg-1 col-sm-0"  style="display:<?= $displayValue ?>;">
+            
+        </div>
+        
+        <div  id="col-3"  class="col-lg-6 col-sm-12">
 
             <?php
-            $template_city_ref = Html::beginTag('div', ['class' => 'row']);
+            $template_city_ref = Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-city-label', 'style' => 'display:'.$displayValue.';']);
             $template_city_ref .= '{label}';
             $template_city_ref .= Html::endTag('div');
-            $template_city_ref .= Html::beginTag('div', ['class' => 'row']);
+            $template_city_ref .= Html::beginTag('div', ['class' => 'row','id' => 'row-delivery-city-input', 'style' => 'display:'.$displayValue.';']);
             $template_city_ref .= Html::beginTag('div', ['class' => 'col-lg-12 col-sm-12']);
 
             $template_city_ref .= AutoComplete::widget([
                         'model' => $address,
                         'attribute' => 'city_name',
-                        'options' => ['id' => 'delivery-city', 'class' => 'form-control', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID],
+                        'options' => ['id' => 'delivery-city', 'class' => 'form-control', 'autocomplete' => 'off', 'disabled' => in_array($address->delivery_type, [\app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID, \app\models\AddressForm::DTYPE_INTL_ID])],
                         'clientOptions' => [
                             'source' => new JsExpression(" function(request, response){
                                     var term = request.term;
@@ -96,23 +111,22 @@ $this->title =  Yii::t('app','Данные для доставки') ;
 			     }")],
             ]);
 
-
             $template_city_ref .= '{input}';
             $template_city_ref .= '{error}';
             $template_city_ref .= Html::endTag('div');
             $template_city_ref .= Html::endTag('div');
 
-            echo $form->field($address, 'city_ref', ['template' => $template_city_ref])->hiddenInput(['id' => 'city-ref'])->label(Yii::t('app','Город'));
+            echo $form->field($address, 'city_ref', ['template' => $template_city_ref])->hiddenInput(['id' => 'city-ref'])->label(Yii::t('app', 'Город'));
 
-            $template_warehouses_ref = Html::beginTag('div', ['class' => 'row wrap-warehouse']);
+            $template_warehouses_ref = Html::beginTag('div', ['class' => 'row wrap-warehouse', 'id' => 'row-delivery-warehouse-label', 'style' => 'display:'.$displayValue.';']);
             $template_warehouses_ref .= '{label}';
             $template_warehouses_ref .= Html::endTag('div');
-            $template_warehouses_ref .= Html::beginTag('div', ['class' => 'row']);
+            $template_warehouses_ref .= Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-warehouse-input', 'style' => 'display:'.$displayValue.';']);
             $template_warehouses_ref .= Html::beginTag('div', ['class' => 'col-lg-12 col-sm-12']);
             $template_warehouses_ref .= AutoComplete::widget([
                         'model' => $address,
                         'attribute' => 'warehouse_name',
-                        'options' => ['id' => 'delivery-warehouse', 'class' => 'form-control', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID],
+                        'options' => ['id' => 'delivery-warehouse', 'class' => 'form-control', 'autocomplete' => 'off', 'disabled' => in_array($address->delivery_type, [\app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID, \app\models\AddressForm::DTYPE_INTL_ID])],
                         'clientOptions' => [
 //                            'source' => $address->list_warehouses,
                             'source' => new JsExpression(" function(request, response){
@@ -140,23 +154,31 @@ $this->title =  Yii::t('app','Данные для доставки') ;
             $template_warehouses_ref .= Html::endTag('div');
 
             echo $form->field($address, 'warehouse_ref', ['template' => $template_warehouses_ref])->hiddenInput(['id' => 'warehouse-ref'])
-                    ->label(Yii::t('app',"Номер склада или поштомата"));
+                    ->label(Yii::t('app', "Номер склада или поштомата"));
             echo $form->field($address, 'delivery_info')->textarea(['rows' => '4', 'style' => 'text-align: left; text-transform: none;'])
-                    ->label(Yii::t('app',"Дополнительная информация для доставки этого заказа"));
+                    ->label(Yii::t('app', "Дополнительная информация для доставки этого заказа"));
             ?>   
 
 
         </div>
 
 
+
         <div class="row form-group">
             <div class="col-lg-12 col-sm-12">
 
-                <?= Html::button(Yii::t('app','Сохранить'), ['class' => 'btn btn-primary  pull-right', 'id' => 'btn-save-address']) ?>
-                <?= Html::button(Yii::t('app','Закрыть'), ['class' => 'btn btn-default pull-right']) ?>
-                
+                <?php
+                echo $form->field($address, 'np_recipient_ref')->hiddenInput(['id' => 'np-recipient-ref'])->label(false);
+                echo $form->field($address, 'np_recipient_contact_ref')->hiddenInput(['id' => 'np-recipient-contact-ref'])->label(false);
+                ?>
+
+                <?= Html::button(Yii::t('app', 'Сохранить'), ['class' => 'btn btn-primary  pull-right', 'id' => 'btn-save-address']) ?>
+                <?= Html::button(Yii::t('app', 'Закрыть'), ['class' => 'btn btn-default pull-right']) ?>
+
             </div>
         </div>
+
+
 
         <?php ActiveForm::end(); ?>
 
@@ -179,6 +201,7 @@ $list_form_name = json_encode($list_form_name);
 $list_cities = json_encode($address->list_cities);
 $list_warehouses = json_encode($address->list_warehouses);
 $dtype_another_method_id = \app\models\AddressForm::DTYPE_ANOTHER_METHOD_ID;
+$dtype_intl_id = \app\models\AddressForm::DTYPE_INTL_ID;
 
 //начало многосточной строки, можно использовать любые кавычки
 $script = <<< JS
@@ -189,6 +212,7 @@ $script = <<< JS
     var list_form_name = $list_form_name ;
     var form_name =  $form_name ;   
     const DTYPE_ANOTHER_METHOD_ID = '$dtype_another_method_id' ;    
+    const DTYPE_INTL_ID = '$dtype_intl_id' ;    
     var list_cities = $list_cities;     
     var list_warehouses = $list_warehouses;     
 JS;

@@ -16,22 +16,26 @@ class AddressForm extends Model {
 
     const SCENARIO_ANOTHER_METHOD = 'another';
     const SCENARIO_NOVAPOSHTA = 'novaposhta';
+    const SCENARIO_INTL = 'intl';
     //    30 days = 3600 * 24 * 30 = 2592000 sec.
     const CACHE_ADDRESS_DURATION_MONTH = 2592000;
 //    1 day = 3600 * 24  = 2592000 sec.
     const CACHE_ADDRESS_DURATION_DAY = 86400;
     const DTYPE_NOVAPOSHTA_NAME = '"Нова Пошта" - Украина';
     const DTYPE_ANOTHER_METHOD_NAME = 'Другой способ доставки / "Нова Пошта" адресная доставка';
+    const DTYPE_INTL_NAME = 'Международная доставка';
 
     static $LIST_CLASSES = [
         self::DTYPE_NOVAPOSHTA_ID => '\app\models\AddressNovaposhtaForm',
         self::DTYPE_ANOTHER_METHOD_ID => '\app\models\AddressAnothermethodForm',
+        self::DTYPE_INTL_ID => '\app\models\AddressIntlForm',
     ];
 
     const DTYPE_IGNORE = -1;
     const DTYPE_NOT_ASSIGNED = 0;
     const DTYPE_ANOTHER_METHOD_ID = 1;
     const DTYPE_NOVAPOSHTA_ID = 2;
+    const DTYPE_INTL_ID = 3;
 //    const DELIVERY_TYPE_UKRPOSHTA = ; 
 //    
 //COMMENT ON COLUMN ro_pb.user.np_recipient_type  IS '0 - Частное лицо >> PrivatePerson; 1 - Организация >> Organization';    
@@ -44,11 +48,13 @@ class AddressForm extends Model {
     ];
     static $LIST_DELIVERY_TYPES = [
         self::DTYPE_NOVAPOSHTA_ID => self::DTYPE_NOVAPOSHTA_NAME,
-        self::DTYPE_ANOTHER_METHOD_ID => self::DTYPE_ANOTHER_METHOD_NAME
+        self::DTYPE_ANOTHER_METHOD_ID => self::DTYPE_ANOTHER_METHOD_NAME,
+        self::DTYPE_INTL_ID => self::DTYPE_INTL_NAME
     ];
     static $LIST_DELIVERY_TYPES_SCENARIO = [
         self::DTYPE_NOVAPOSHTA_ID => self::SCENARIO_NOVAPOSHTA,
-        self::DTYPE_ANOTHER_METHOD_ID => self::SCENARIO_ANOTHER_METHOD
+        self::DTYPE_ANOTHER_METHOD_ID => self::SCENARIO_ANOTHER_METHOD,
+        self::DTYPE_INTL_ID => self::SCENARIO_INTL
     ];
     public $data_regions = [];
     public $data_cities = [];
@@ -137,8 +143,9 @@ class AddressForm extends Model {
     public function rules() {
         return [
             // name, email, subject and body are required
-            [['recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone'], 'required'],
+            [['recipient_firstname', 'recipient_middlename', 'recipient_lastname', 'recipient_phone'], 'required', 'on' => [self::SCENARIO_NOVAPOSHTA,self::SCENARIO_ANOTHER_METHOD]],
             [[], 'required', 'on' => self::SCENARIO_ANOTHER_METHOD],
+            [['delivery_info'], 'required', 'on' => self::SCENARIO_INTL],
             [['city_name', 'warehouse_name'], 'required', 'on' => self::SCENARIO_NOVAPOSHTA],
             [['city_ref', 'city_name', 'warehouse_ref', 'warehouse_name', 'delivery_type', 'url_referrer',
             'np_recipient_type', 'np_recipient_ref', 'np_recipient_contact_ref', 'recipient_organization',
@@ -171,16 +178,15 @@ class AddressForm extends Model {
 
         parent::afterValidate();
         if (count($this->errors)) {
-            $newErrors = [] ; 
+            $newErrors = [];
             foreach ($this->errors as $field => $messages) {
                 foreach ($messages as $key => $m) {
                     $newErrors[$field][$key] = Yii::t('app', $m);
                 }
             }
-            
+
             $this->clearErrors();
             $this->addErrors($newErrors);
-            
         }
     }
 

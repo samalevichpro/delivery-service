@@ -15,6 +15,7 @@ return [
     "Закрыть" => "Close",
     '"Нова Пошта" - Украина' => '"Nova Poshta" - Ukraine',
     'Другой способ доставки / "Нова Пошта" адресная доставка' => 'Another delivery method / "Nova Poshta" Addressible delivery',
+    'Международная доставка' => 'International delivery',
     "Фамилия cannot be blank." =>  "The last name cannot be empty.",
     "Имя cannot be blank." => "The name cannot be empty.",
     "Отчество cannot be blank." => "The middle name cannot be empty.",

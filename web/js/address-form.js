@@ -69,7 +69,17 @@ $(document).ready(function () {
                     list_warehouses = [];
 
                     $('#delivery-city, #city-ref,#delivery-warehouse, #warehouse-ref').val('');
-                    $('#delivery-city, #delivery-warehouse').prop('disabled', dtype == 1);
+                    $('#delivery-city, #delivery-warehouse').prop('disabled', dtype == DTYPE_ANOTHER_METHOD_ID || dtype == DTYPE_INTL_ID);
+
+
+                    $('#recipient-firstname, #recipient-middlename, #recipient-lastname, #recipient-phone').prop('disabled', dtype == DTYPE_INTL_ID);
+
+                    if ( dtype == DTYPE_INTL_ID ){
+                        $('#col-1, #col-2, #row-delivery-city-label, #row-delivery-city-input, #row-delivery-warehouse-label, #row-delivery-warehouse-input').css('display','none');
+                    } else {
+                        $('#col-1, #col-2, #row-delivery-city-label, #row-delivery-city-input, #row-delivery-warehouse-label, #row-delivery-warehouse-input').css('display','block');
+                    }
+
 
                     var new_form_name = list_form_name[dtype];
                     $('#address-form').find(':input').each(function () {

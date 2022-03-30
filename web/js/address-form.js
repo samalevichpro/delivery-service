@@ -76,8 +76,10 @@ $(document).ready(function () {
 
                     if ( dtype == DTYPE_INTL_ID ){
                         $('#col-1, #col-2, #row-delivery-city-label, #row-delivery-city-input, #row-delivery-warehouse-label, #row-delivery-warehouse-input').css('display','none');
+                        $('#col-country').css('display', 'block');
                     } else {
                         $('#col-1, #col-2, #row-delivery-city-label, #row-delivery-city-input, #row-delivery-warehouse-label, #row-delivery-warehouse-input').css('display','block');
+                        $('#col-country').css('display', 'none');
                     }
 
 

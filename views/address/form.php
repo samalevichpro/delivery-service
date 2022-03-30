@@ -9,9 +9,8 @@ use app\models\AddressForm;
 
 $this->title = Yii::t('app', 'Данные для доставки');
 
-
-if ($address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID ){
-    $displayValue = 'none';    
+if ($address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID) {
+    $displayValue = 'none';
 } else {
     $displayValue = 'block';
 }
@@ -58,25 +57,25 @@ if ($address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID ){
         <div id="col-1" class="col-lg-5 col-sm-12 wrap-delivery" style="display:<?= $displayValue ?>;">
 
             <?php
-            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID ])->label(Yii::t('app', $address->getAttributeLabel('recipient_lastname')));
-            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_firstname')));
-            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_middlename')));
-            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off', 'disabled' => $address->delivery_type ==\app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_phone')));
+            echo $form->field($address, 'recipient_lastname')->textInput(['id' => 'recipient-lastname', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_lastname')));
+            echo $form->field($address, 'recipient_firstname')->textInput(['id' => 'recipient-firstname', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_firstname')));
+            echo $form->field($address, 'recipient_middlename')->textInput(['id' => 'recipient-middlename', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_middlename')));
+            echo $form->field($address, 'recipient_phone')->textInput(['id' => 'recipient-phone', 'autocomplete' => 'off', 'disabled' => $address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID])->label(Yii::t('app', $address->getAttributeLabel('recipient_phone')));
             ?>
 
         </div>
 
         <div id="col-2"  class="col-lg-1 col-sm-0"  style="display:<?= $displayValue ?>;">
-            
+
         </div>
-        
+
         <div  id="col-3"  class="col-lg-6 col-sm-12">
 
             <?php
-            $template_city_ref = Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-city-label', 'style' => 'display:'.$displayValue.';']);
+            $template_city_ref = Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-city-label', 'style' => 'display:' . $displayValue . ';']);
             $template_city_ref .= '{label}';
             $template_city_ref .= Html::endTag('div');
-            $template_city_ref .= Html::beginTag('div', ['class' => 'row','id' => 'row-delivery-city-input', 'style' => 'display:'.$displayValue.';']);
+            $template_city_ref .= Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-city-input', 'style' => 'display:' . $displayValue . ';']);
             $template_city_ref .= Html::beginTag('div', ['class' => 'col-lg-12 col-sm-12']);
 
             $template_city_ref .= AutoComplete::widget([
@@ -118,10 +117,10 @@ if ($address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID ){
 
             echo $form->field($address, 'city_ref', ['template' => $template_city_ref])->hiddenInput(['id' => 'city-ref'])->label(Yii::t('app', 'Город'));
 
-            $template_warehouses_ref = Html::beginTag('div', ['class' => 'row wrap-warehouse', 'id' => 'row-delivery-warehouse-label', 'style' => 'display:'.$displayValue.';']);
+            $template_warehouses_ref = Html::beginTag('div', ['class' => 'row wrap-warehouse', 'id' => 'row-delivery-warehouse-label', 'style' => 'display:' . $displayValue . ';']);
             $template_warehouses_ref .= '{label}';
             $template_warehouses_ref .= Html::endTag('div');
-            $template_warehouses_ref .= Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-warehouse-input', 'style' => 'display:'.$displayValue.';']);
+            $template_warehouses_ref .= Html::beginTag('div', ['class' => 'row', 'id' => 'row-delivery-warehouse-input', 'style' => 'display:' . $displayValue . ';']);
             $template_warehouses_ref .= Html::beginTag('div', ['class' => 'col-lg-12 col-sm-12']);
             $template_warehouses_ref .= AutoComplete::widget([
                         'model' => $address,
@@ -162,6 +161,11 @@ if ($address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID ){
 
         </div>
 
+        <div  id="col-country"  class="col-lg-offset-1 col-lg-5 col-sm-12" style = "display: <?= $address->delivery_type == \app\models\AddressForm::DTYPE_INTL_ID ? 'block' : 'none' ?>; " >
+
+            <label><?= Yii::t('app', 'Доставка в страны') ?></label>
+            <p><?= Yii::t('app', 'list of countries') ?></p>
+        </div>
 
 
         <div class="row form-group">

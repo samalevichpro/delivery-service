@@ -23,7 +23,7 @@ return [
     "Выберите город из выпадающего списка" => "Choose a city from the drop-down list",
     "Выберите склад из выпадающего списка" => "Select a warehouse from the drop-down list",
     "Доставка в страны" => "Delivery to countries",
-    "list of countries" => "Austria, Belgium, Bulgaria, Great Britain, Hungary, Germany, Greece, Denmark, Ireland, Spain, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Finland, France, Croatia, Czech Republic, Sweden, Estonia."
+    "list of countries" => "Austria, Belgium, Bulgaria, Great Britain, Hungary, Germany, Greece, Denmark, Ireland, Spain, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Finland, France, Croatia, Czech Republic, Sweden, Estonia.<br>USA, Canada.<br><br>Other countries please specify."
     
 ];
 

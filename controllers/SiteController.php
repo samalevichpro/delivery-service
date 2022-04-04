@@ -66,6 +66,24 @@ class SiteController extends Controller
         
         exit();
         
+        
+        $dtype = \app\models\AddressForm::DTYPE_NOVAPOSHTA_ID ;
+
+        $cls = \app\models\AddressForm::$LIST_CLASSES[$dtype];
+
+        $ds = new $cls();
+        
+//          $senderInfo = $ds->np->getCounterparties('Sender', 1, '', '');
+          $senderInfo = $ds->np->getCounterparties('Sender');
+          print_r($senderInfo);
+          echo '<hr>';
+          
+          print_r($ds->np->getCounterpartyAddresses($senderInfo['data'][0]['Ref']));
+//        $sender = $ds->setCacheSender() ; 
+        
+        
+        exit();
+        
     }
 
 

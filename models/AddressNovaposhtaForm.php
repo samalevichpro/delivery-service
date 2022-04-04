@@ -452,6 +452,12 @@ class AddressNovaposhtaForm extends AddressForm {
             return $this->setCacheSender();
         }, self::CACHE_ADDRESS_DURATION_DAY);
 
+        if ((bool)getenv('SENDER_REPLACE_ADDRESS')){
+         
+             $sender["CitySender"] = getenv('CITY_SENDER') ;                      
+            $sender["SenderAddress"] = getenv('SENDER_ADDRESS') ; 
+        }
+        
         $recipient = $this->getRecipient();
 
         $params = [
